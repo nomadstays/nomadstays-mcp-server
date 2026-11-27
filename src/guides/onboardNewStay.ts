@@ -51,7 +51,7 @@ Gather this from the owner in one pass:
 - Indicative monthly wholesale price in USD (the application is always in USD), number of rooms, kitchen, laundry, work facilities, measured download speed, website, how availability is kept up to date
 - Full street address and map pin, check-in/out times, pets/children/parking rules, cancellation policy
 - Per room: name, description, bed sizes, max guests, room amenities
-- Per package: which room, the currency it is priced in (any supported currency), max guests, wholesale price for each of 7, 14, 21 and 30 nights
+- Per package: which room, the currency it is priced in (any supported currency), max guests, wholesale price for each of 7, 14 and 21 nights and 1 month
 - Photos: hero, gallery and workspace (landscape, min 1920x1080), photos per room, and a portrait of the contact person (min 1080x1350)
 - Owner, day-to-day manager and booking contact details; social links; languages spoken
 
@@ -75,7 +75,7 @@ The new Stay starts unlisted with placeholder values: the title is cut to 35 cha
 3. Contacts: getMyStayContacts, then updateStayContacts (owner, day-to-day manager, booking email/phone, host display name, website, social links).
 4. Facilities: getFacilityGroups, then for each group (General, Services, Languages Spoken, Meal, Position, Remote Worker) getMyStayFacilities and updateStayFacilities with the COMPLETE list of selected IDs.
 5. Rooms: getRoomTypeOptions and getRoomFacilityOptions, then createStayRoom per room with title, description, beds, bed sizes, maxPerson and room amenities. Record each room ID.
-6. Packages: getCurrencyOptions, then createStayPackage per room. Pass stayRoomFK explicitly, set currencyFK to the currency the owner chooses for that package (required; packages can use different currencies, so ask), maxPax, listed: true, startDate today and endDate at least 12 months out, a description of about 150 characters, and price tiers for 7/14/21/30 nights with listed: true.
+6. Packages: getCurrencyOptions, then createStayPackage per room. Pass stayRoomFK explicitly, set currencyFK to the currency the owner chooses for that package (required; packages can use different currencies, so ask), maxPax, listed: true, startDate today and endDate at least 12 months out, a description of about 150 characters, and price tiers for 7, 14 and 21 nights and 1 month (send the month tier as days: 30) with listed: true.
 7. Photos: uploadStayPhoto for "main" (hero), "listing" (gallery), "workspace", one "host" portrait, and "room" photos per roomId. Then reorderStayPhotos so the strongest image leads.
 8. Business profile: getMyBusinessProfile, then updateHostBusinessProfile (legal name, VAT/business registration numbers).
 
@@ -94,14 +94,15 @@ Call getMyStayOnboardingStatus. It returns the six Listing Completion cards from
 
 Rooms without a live availability source (iCal, MCP or API feed, or 90 days manually confirmed) fall into Limited Listing: visible but not bookable. Push the owner to connect a calendar feed rather than rely on manual 90-day confirmations, which expire.
 
-Then test end to end: getAvailabilityByMonth or findNearestAvailability for each room, then quoteStayBooking for a 30-night stay. If no quote comes back, a package, price tier or availability source is missing. Finally tell the owner the listing is ready for the Nomad Stays team to set it live.
+Then test end to end: getAvailabilityByMonth or findNearestAvailability for each room, then quoteStayBooking for a 1-month stay (check-out on the same date next month). If no quote comes back, a package, price tier or availability source is missing. Finally tell the owner the listing is ready for the Nomad Stays team to set it live.
 
 ## Rules and common mistakes
 
 - Replace-all lists: updateStayFacilities, updateStayRoom (roomFacilityFk), updateStayPackage (prices), reorderStayPhotos and reorderRoomPhotos replace the whole list. Read first and send the complete set.
 - Lookup IDs, not text: country, accommodation type, cancellation policy, pets, children and parking are IDs. Never send "Yes", a country name or a boolean.
 - Prices are wholesale: buyPrice is what the owner receives. The guest price is computed by Nomad Stays (buyPrice / 0.88 for BookingFlow; equal to buyPrice for advertising models). You cannot set the sell price.
-- Fixed tiers: 7, 14, 21 or 30 nights only, one row per tier. A subset is fine; the minimum booking is 7 nights.
+- Fixed tiers: 7, 14 and 21 nights and 1 month only, one row per tier (send the month tier as days: 30). A subset is fine; the minimum booking is 7 nights. A 1-month booking runs from check-in to the same date next month, so it is 28 to 31 nights.
+- Registration rules are set in nights, not months. A Stay that relies on a length-of-stay exemption must set its Minimum Stay to at least the local number of nights (the Stay details page refuses the exemption otherwise); in a shorter month a 1-month booking is extended to that minimum.
 - Two Listed flags: a package is only bookable when both the package and its price tier are listed, and the package dates cover the check-in.
 - Always pass stayRoomFK, or the server guesses the room and can attach the package to the wrong one.
 - New Stays start as Boutique: room types are fixed slots (Boutique1 to Boutique6) and creation stops at 6 rooms. Larger properties need the Nomad Stays team to switch the Stay to the standard (Commercial) model.

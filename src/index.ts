@@ -2826,11 +2826,11 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
             advertisingEndpoint: { type: "string", description: "OPTIONAL: only usable on Advertising-business-model Stays — ignored otherwise, matching the host UI which hides this field for all other business models. Check getBusinessModelOptions / the Stay's businessModelFK before setting." },
             prices: {
               type: "array",
-              description: "OPTIONAL: initial price tiers. If supplied, replaces all price rows for the package. Exactly one entry per 7/14/21/30-night tier used.",
+              description: "OPTIONAL: initial price tiers. If supplied, replaces all price rows for the package. Exactly one entry per tier used: 7, 14 or 21 nights, or 1 month (days: 30).",
               items: {
                 type: "object",
                 properties: {
-                  days: { type: "number", enum: [7, 14, 21, 30], description: "Length-of-stay tier in nights — must be one of 7, 14, 21, 30, the only tiers the host UI supports" },
+                  days: { type: "number", enum: [7, 14, 21, 30], description: "Length-of-stay tier: 7, 14 or 21 nights, or 30 for the 1-month tier (a calendar month: check-in to the same date next month, 28 to 31 nights). The only tiers the host UI supports." },
                   buyPrice: { type: "number", description: "Internal cost basis. SellPrice is NOT settable — it is always server-computed from buyPrice (buyPrice / 0.88, or = buyPrice for Advertising-model Stays), matching the host UI exactly" },
                   listed: { type: "boolean", description: "Whether this price tier is publicly listed" }
                 },
@@ -2863,11 +2863,11 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
             advertisingEndpoint: { type: "string", description: "OPTIONAL: only usable on Advertising-business-model Stays — ignored otherwise, matching the host UI which hides this field for all other business models." },
             prices: {
               type: "array",
-              description: "OPTIONAL: replaces ALL price rows for this package when supplied. Exactly one entry per 7/14/21/30-night tier used.",
+              description: "OPTIONAL: replaces ALL price rows for this package when supplied. Exactly one entry per tier used: 7, 14 or 21 nights, or 1 month (days: 30).",
               items: {
                 type: "object",
                 properties: {
-                  days: { type: "number", enum: [7, 14, 21, 30], description: "Length-of-stay tier in nights — must be one of 7, 14, 21, 30" },
+                  days: { type: "number", enum: [7, 14, 21, 30], description: "Length-of-stay tier: 7, 14 or 21 nights, or 30 for the 1-month tier (a calendar month: check-in to the same date next month, 28 to 31 nights)." },
                   buyPrice: { type: "number", description: "Internal cost basis. SellPrice is NOT settable — always server-computed from buyPrice" },
                   listed: { type: "boolean" }
                 },
@@ -3415,7 +3415,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       },
       {
         name: "quoteStayBooking",
-        description: "Get a server-computed price and availability quote for booking a Stay package on the caller's own behalf. Price is always re-derived from the package's actual pricing tiers — never trust or reuse a price shown elsewhere. Picks the largest price tier whose length is <= the requested nights (e.g. 10 nights against 7/14/21/30-day tiers uses the 7-day tier's rate), falling back to the smallest tier if the stay is shorter than all of them. Returns a quoteId valid for about 15 minutes — call bookStay with it to actually create the booking and get a payment link. Requires the caller's token to carry the 'bookings' OAuth scope (McpMember role), separate from the listings-management 'McpAgent' scope other tools here use.",
+        description: "Get a server-computed price and availability quote for booking a Stay package on the caller's own behalf. Price is always re-derived from the package's actual pricing tiers — never trust or reuse a price shown elsewhere. Picks the largest price tier whose length is <= the requested nights (e.g. 10 nights against the 7, 14 and 21-night and 1-month tiers uses the 7-night tier's rate), falling back to the smallest tier if the stay is shorter than all of them. Returns a quoteId valid for about 15 minutes — call bookStay with it to actually create the booking and get a payment link. Requires the caller's token to carry the 'bookings' OAuth scope (McpMember role), separate from the listings-management 'McpAgent' scope other tools here use.",
         inputSchema: {
           type: "object",
           properties: {
