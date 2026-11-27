@@ -46,7 +46,7 @@ You need a confirmed account and a connection the owner has authorised. You cann
 Gather this from the owner in one pass:
 - Applicant name, email, mobile, legal business name
 - Postal/billing address and country; VAT number if that country requires one
-- Stay name and its country; tourism/lodging registration number if that country requires one
+- Stay name and its country; tourism/lodging registration number if that country (or the Stay's region within it) requires one
 - Business model: BookingFlow (Nomad Stays takes bookings and payment) or StayDirect (direct bookings, 1% advertising fee)
 - Indicative monthly wholesale price in USD (the application is always in USD), number of rooms, kitchen, laundry, work facilities, measured download speed, website, how availability is kept up to date
 - Full street address and map pin, check-in/out times, pets/children/parking rules, cancellation policy
@@ -58,7 +58,7 @@ Gather this from the owner in one pass:
 ## Phase A: apply and get approved
 
 1. Call listStayApplications. If a draft exists, resume it. Each application has a nextAction hint.
-2. Call getCountryOptions. Each country has vatNumberRequired, tourismNumberRequired and bookingModelsRestricted. Check the Stay country and the billing country separately.
+2. Call getCountryOptions. Each country has vatNumberRequired, tourismNumberRequired, tourismNumberRegions and bookingModelsRestricted. Check the Stay country and the billing country separately. If the Stay country lists tourismNumberRegions, ask the owner whether the Stay is in one of them and send the answer as tourismNumberRegion (one of the names, or "None of these regions"); a listed region needs a real tourismNumber too.
 3. Call getBusinessModelOptions. If the Stay country has bookingModelsRestricted, only a StayDirect model is accepted. The business model cannot be changed later by you or the owner, so confirm it with them.
 4. Call createStayApplication with everything you have; add the rest later with saveStayApplication. The monthlyPrice on the application is always in USD; convert if the owner quotes another currency. Package currencies are chosen later.
 5. Call getStayApplication; its missingFields list names every empty required field. Save until it is empty.
