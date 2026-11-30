@@ -181,11 +181,13 @@ const CompatibilityHelper = {
  * shared instance further below — that path is genuinely single-connection for its whole
  * process lifetime, so the race doesn't apply there.
  */
+const SERVER_VERSION = "0.9.3";
+
 function createServer(): Server {
   const server = new Server(
   {
     name: "nomadstays-mcp-server",
-    version: "0.9.3",
+    version: SERVER_VERSION,
   },
   {
     capabilities: {
@@ -3702,7 +3704,7 @@ async function main() {
                 status: 'ok', 
                 service: 'nomadstays-mcp-server',
                 timestamp: new Date().toISOString(),
-                version: '0.9.2',
+                version: SERVER_VERSION,
                 transport: 'streamable-http',
                 endpoints: {
                     mcp: '/mcp',
