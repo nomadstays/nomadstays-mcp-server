@@ -606,10 +606,10 @@ const callToolHandler = async (request: CallToolRequest) => {
 
     try {
       const { checkStayAvailability } = await import('./db/checkStayAvailability.js');
-      const result = await checkStayAvailability(connStr, { 
-        stayId: String(stayId), 
-        checkIn: String(checkIn), 
-        checkOut: String(checkOut), 
+      const result = await checkStayAvailability(connStr, {
+        stayId: String(stayId),
+        checkIn: String(checkIn),
+        checkOut: String(checkOut),
         roomType: roomType ? String(roomType) : undefined
       });
 
@@ -799,7 +799,7 @@ const callToolHandler = async (request: CallToolRequest) => {
 
     try {
       const { getStaysByBudget } = await import('./db/getStaysByBudget.js');
-      const stays = await getStaysByBudget(connStr, {
+      const stays = await getStaysByBudget(connStr, { 
         countryCode: countryCode ? String(countryCode) : null,
         continent: continent ? String(continent) : null,
         durationDays,
@@ -1192,7 +1192,6 @@ const callToolHandler = async (request: CallToolRequest) => {
       throw new Error(`reorderRoomPhotos failed: ${err?.message ?? String(err)}`);
     }
   }
-
 
   if (request.params.name === "createStayPackage") {
     const stayId = request.params.arguments?.stayId ?? null;
@@ -2087,7 +2086,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
     tools: [
       {
         name: "getStayByID",
-        description: "Returns full details for a single stay. The id parameter searches both EntryId and StayId fields.",
+        description: "Returns full details for a single stay. The id parameter searches both EntryId and StayId fields. Each entry in Offers is a full price including taxes and charges for its lengthOfStay (7, 14 or 21 nights, or 1 calendar month). Where an offer has a priceComparison, it is a checked price for the same stay elsewhere (Airbnb's or Booking.com's total) with the date it was checked: quote it with its source and date when the person is comparing prices, and do not state a comparison for an offer that has none.",
         inputSchema: {
           type: "object",
           properties: {
@@ -2244,7 +2243,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
               type: "string",
               description: "Lifestyle/genre category name or partial match (e.g., 'Digital Nomad', 'Beach', 'City'). Use getAllLifestyles tool to see all available categories."
             },
-            limit: {
+            limit: { 
               type: "number",
               description: "Maximum number of results to return (default: 15)"
             }
@@ -3415,6 +3414,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
         },
         annotations: { title: "Submit an Experience Application", readOnlyHint: false, destructiveHint: false, openWorldHint: false }
       },
+
       {
         name: "quoteStayBooking",
         description: "Get a server-computed price and availability quote for booking a Stay package on the caller's own behalf. Price is always re-derived from the package's actual pricing tiers — never trust or reuse a price shown elsewhere. Picks the largest price tier whose length is <= the requested nights (e.g. 10 nights against the 7, 14 and 21-night and 1-month tiers uses the 7-night tier's rate), falling back to the smallest tier if the stay is shorter than all of them. Returns a quoteId valid for about 15 minutes — call bookStay with it to actually create the booking and get a payment link. Requires the caller's token to carry the 'bookings' OAuth scope (McpMember role), separate from the listings-management 'McpAgent' scope other tools here use.",
@@ -3602,7 +3602,6 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
 // default export, both of which are genuinely single-connection for the process's lifetime —
 // only the HTTP /mcp handler needs a fresh instance per request (createServer() called there).
 const server = createServer();
-
 
 
 /**

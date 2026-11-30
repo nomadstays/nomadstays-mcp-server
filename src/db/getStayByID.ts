@@ -1,6 +1,7 @@
 import sql from 'mssql';
 import { OPEN_ACCOUNT_STAY_FILTER, BOOKABLE_COLUMN, applyBookingStatus } from './stayVisibility.js';
 import type { Stay } from "../types/stay.js";
+import { resolvePriceComparison, lengthOfStayLabel } from '../priceComparison.js';
 
 function parseConnectionString(connStr: string) {
   // Normalize and strip surrounding quotes
@@ -234,7 +235,7 @@ export async function getStayByID(connStr: string, id: string | number): Promise
     // Fetch offers (similar to staydetail.cshtml)
     try {
       const offersQ = `
-        SELECT sp.SellPrice, sp.Days, p.CurrencyFK, C.CurrencyCode AS CurrencyCode, p.RecordingDate, p.EndDate,
+        SELECT sp.EntryID AS PriceId, sp.SellPrice, sp.Days, p.CurrencyFK, C.CurrencyCode AS CurrencyCode, p.RecordingDate, p.EndDate,
           p.PackageName AS OfferName,
           p.Description AS PackageDescription,
           COALESCE(r.RoomTitle, rt.RoomTypeName) AS RoomName
@@ -249,17 +250,41 @@ export async function getStayByID(connStr: string, id: string | number): Promise
       // Prices stay visible on enquiry-only Stays, but they can't be bought online, so the
       // offers (and jsonLd, built from them) mustn't claim InStock; bookingStatus explains why.
       const offerAvailability = rec.bookable ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock';
-      rec.Offers = (offersRes.recordset || []).map((o: any)=>({
-        '@type': 'Offer', 
+
+      // What each price can be compared with (Airbnb's price for the same stay, or the
+      // partner's own public rate). Its own query and try/catch: the source/date/URL columns
+      // are added by nomadstayscom26 sql/add-comparison-source-to-stayprices*.sql, and offers
+      // must still be returned on a database where that script has not run yet.
+      const comparisonByPriceId = new Map<number, any>();
+      try {
+        const cmpRes = await req.query(`
+          SELECT sp.EntryID AS PriceId, sp.ComparisonSellPrice, sp.ComparisonSource, sp.ComparisonCheckedOn, sp.ComparisonUrl
+          FROM tbStayPrices sp
+          INNER JOIN tbStayPackages p ON sp.StayPackagesFK = p.EntryID
+          WHERE p.StayFK = @id AND sp.Listed = 1 AND sp.ComparisonSource IS NOT NULL AND sp.ComparisonSellPrice > sp.SellPrice`);
+        for (const c of (cmpRes.recordset || [])) comparisonByPriceId.set(Number(c.PriceId), c);
+      } catch { /* columns not there yet: no comparisons */ }
+
+      rec.Offers = (offersRes.recordset || []).map((o: any)=>{
+        const currency = String(o.CurrencyCode ?? 'USD');
+        const cmp = comparisonByPriceId.get(Number(o.PriceId));
+        const priceComparison = cmp
+          ? resolvePriceComparison(o.SellPrice, cmp.ComparisonSellPrice, currency, cmp.ComparisonSource, cmp.ComparisonCheckedOn, cmp.ComparisonUrl)
+          : undefined;
+        return {
+        '@type': 'Offer',
         offername: o.OfferName ?? null,
-        description: o.PackageDescription ?? null, 
+        description: o.PackageDescription ?? null,
         roomName: o.RoomName ?? null,
-        price: o.SellPrice != null ? Number(o.SellPrice) : null, 
-        priceCurrency: String(o.CurrencyCode ?? 'USD'), 
+        lengthOfStay: lengthOfStayLabel(o.Days),
+        price: o.SellPrice != null ? Number(o.SellPrice) : null,
+        priceCurrency: currency,
+        ...(priceComparison ? { priceComparison } : {}),
         validFrom: o.RecordingDate ? new Date(o.RecordingDate).toISOString().substring(0,10) : undefined, 
         validThrough: o.EndDate ? new Date(o.EndDate).toISOString().substring(0,10) : undefined, 
         availability: offerAvailability
-      }));
+        };
+      });
     } catch { rec.Offers = null; }
 
     // Fetch rooms (containsPlace) with room-level amenities (similar to staydetail.cshtml)
