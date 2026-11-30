@@ -1,4 +1,5 @@
 import sql from 'mssql';
+import { getPool } from './pool.js';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 
@@ -74,7 +75,7 @@ export async function getAllAmenities(connStr: string) {
   // Try raw string, then parsed config
   let pool: any;
   try {
-    pool = await sql.connect(connStr);
+    pool = await getPool(connStr);
   } catch (err) {
     const parsed = parseConnectionString(connStr);
     const cfg = parsed.config;
@@ -82,7 +83,7 @@ export async function getAllAmenities(connStr: string) {
       throw new Error('Failed to derive server from connection string. Please ensure your connection string includes Server=...');
     }
     console.error('Raw connect failed; retrying with parsed config', { server: cfg.server, port: cfg.port, database: cfg.database });
-    pool = await sql.connect(cfg as any);
+    pool = await getPool(cfg as any);
   }
 
   try {
@@ -156,6 +157,5 @@ export async function getAllAmenities(connStr: string) {
       roomAmenities
     };
   } finally {
-    try { await pool.close(); } catch { /* ignore */ }
   }
 }

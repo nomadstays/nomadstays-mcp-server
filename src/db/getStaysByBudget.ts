@@ -1,4 +1,5 @@
 import sql from 'mssql';
+import { getPool } from './pool.js';
 import { OPEN_ACCOUNT_STAY_FILTER, BOOKABLE_COLUMN, BOOKABLE_FIRST_ORDER, applyBookingStatus } from './stayVisibility.js';
 import type { Stay } from "../types/stay.js";
 import { appendFileSync } from 'fs';
@@ -135,14 +136,14 @@ export async function getStaysByBudget(connStr: string, params: {
 
   let pool: any;
   try {
-    pool = await sql.connect(connStr);
+    pool = await getPool(connStr);
   } catch (err) {
     const parsed = parseConnectionString(connStr);
     const cfg = parsed.config;
     if (!cfg.server) {
       throw new Error(`Failed to connect: ${JSON.stringify(parsed.parts)}`);
     }
-    pool = await sql.connect(cfg as any);
+    pool = await getPool(cfg as any);
   }
 
   try {
@@ -380,6 +381,5 @@ export async function getStaysByBudget(connStr: string, params: {
 
     return availableStays.slice(0, limit) as any[];
   } finally {
-    try { await pool.close(); } catch { /* ignore */ }
   }
 }

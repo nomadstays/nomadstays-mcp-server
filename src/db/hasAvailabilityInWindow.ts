@@ -1,4 +1,5 @@
 import sql from 'mssql';
+import { getPool } from './pool.js';
 
 function parseConnectionString(connStr: string) {
   // Normalize and strip surrounding quotes
@@ -91,14 +92,14 @@ export async function hasAvailabilityInWindow(connStr: string, params: {
 
   let pool: any;
   try {
-    pool = await sql.connect(connStr);
+    pool = await getPool(connStr);
   } catch (err) {
     const parsed = parseConnectionString(connStr);
     const cfg = parsed.config;
     if (!cfg.server) {
       throw new Error(`Failed to connect: ${JSON.stringify(parsed.parts)}`);
     }
-    pool = await sql.connect(cfg as any);
+    pool = await getPool(cfg as any);
   }
 
   try {
@@ -218,6 +219,5 @@ export async function hasAvailabilityInWindow(connStr: string, params: {
       earliestOpenCheckIn: earliestOpenDate
     };
   } finally {
-    try { await pool.close(); } catch { }
   }
 }

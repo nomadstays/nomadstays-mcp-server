@@ -1,4 +1,5 @@
 import sql from 'mssql';
+import { getPool } from './pool.js';
 
 export interface StayCountByCountry {
   country: string;
@@ -16,7 +17,7 @@ export async function getStayCountsByCountry(connStr: string, opts?: { continent
 
   let pool: any;
   try {
-    pool = await sql.connect(connStr);
+    pool = await getPool(connStr);
     const req = pool.request();
 
     let whereContinent = '';
@@ -49,6 +50,5 @@ export async function getStayCountsByCountry(connStr: string, opts?: { continent
       bookableNow: Number(r.bookableNow),
     }));
   } finally {
-    try { await pool?.close(); } catch { /* ignore */ }
   }
 }

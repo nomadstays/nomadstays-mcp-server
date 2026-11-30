@@ -1,4 +1,5 @@
 import sql from 'mssql';
+import { getPool } from './pool.js';
 
 function parseConnectionString(connStr: string) {
   // Normalize and strip surrounding quotes
@@ -80,7 +81,7 @@ export async function checkStayAvailability(connStr: string, params: {
   // Try raw string, then parsed config
   let pool: any;
   try {
-    pool = await sql.connect(connStr);
+    pool = await getPool(connStr);
   } catch (err) {
     const parsed = parseConnectionString(connStr);
     const cfg = parsed.config;
@@ -88,7 +89,7 @@ export async function checkStayAvailability(connStr: string, params: {
       throw new Error(`Failed to connect: ${JSON.stringify(parsed.parts)}`);
     }
     console.error('Raw connect failed; retrying with parsed config', { server: cfg.server, port: cfg.port, database: cfg.database });
-    pool = await sql.connect(cfg as any);
+    pool = await getPool(cfg as any);
   }
 
   try {
@@ -163,6 +164,5 @@ export async function checkStayAvailability(connStr: string, params: {
       details: { availableRoomTypeIds, totalRoomTypes }
     };
   } finally {
-    try { await pool.close(); } catch { }
   }
 }

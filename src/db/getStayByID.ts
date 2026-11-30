@@ -1,4 +1,5 @@
 import sql from 'mssql';
+import { getPool } from './pool.js';
 import { OPEN_ACCOUNT_STAY_FILTER, BOOKABLE_COLUMN, applyBookingStatus } from './stayVisibility.js';
 import type { Stay } from "../types/stay.js";
 import { resolvePriceComparison, lengthOfStayLabel } from '../priceComparison.js';
@@ -76,7 +77,7 @@ export async function getStayByID(connStr: string, id: string | number): Promise
   // Try raw string, then parsed config
   let pool: any;
   try {
-    pool = await sql.connect(connStr);
+    pool = await getPool(connStr);
   } catch (err) {
     const parsed = parseConnectionString(connStr);
     const cfg = parsed.config;
@@ -84,7 +85,7 @@ export async function getStayByID(connStr: string, id: string | number): Promise
       throw new Error(`Failed to connect using connection string and parsing returned no server. Parsed parts: ${JSON.stringify(parsed.parts)}; map keys: ${Object.keys(parsed.map).join(', ')}`);
     }
     console.error('Raw connect failed; retrying with parsed config', { server: cfg.server, port: cfg.port, database: cfg.database });
-    pool = await sql.connect(cfg as any);
+    pool = await getPool(cfg as any);
   }
 
   try {
@@ -414,6 +415,5 @@ export async function getStayByID(connStr: string, id: string | number): Promise
 
     return rec ?? null;
   } finally {
-    try { await pool.close(); } catch { /* ignore */ }
   }
 }

@@ -1,4 +1,5 @@
 import sql from 'mssql';
+import { getPool } from './pool.js';
 import { OPEN_ACCOUNT_STAY_FILTER, BOOKABLE_COLUMN, BOOKABLE_FIRST_ORDER, applyBookingStatus } from './stayVisibility.js';
 import type { Stay } from '../types/stay.js';
 
@@ -12,7 +13,7 @@ export async function getStaysByWiFiSpeed(connStr: string, params: {
 
   let pool: any;
   try {
-    pool = await sql.connect(connStr);
+    pool = await getPool(connStr);
     const req = pool.request();
     req.input('minSpeed', sql.Float, minSpeed);
     req.input('limit', sql.Int, limit);
@@ -51,6 +52,5 @@ export async function getStaysByWiFiSpeed(connStr: string, params: {
     }
     return result.recordset as Stay[];
   } finally {
-    try { await pool.close(); } catch {}
   }
 }

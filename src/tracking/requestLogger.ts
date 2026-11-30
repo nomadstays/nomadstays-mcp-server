@@ -1,4 +1,5 @@
 import sql from 'mssql';
+import { getPool } from '../db/pool.js';
 import { randomUUID } from 'crypto';
 
 interface RequestLogData {
@@ -29,7 +30,7 @@ export class MCPRequestLogger {
      */
     async logRequest(data: RequestLogData): Promise<void> {
         try {
-            const pool = await sql.connect(this.connStr);
+            const pool = await getPool(this.connStr);
             await pool.request()
                 .input('sessionId', sql.NVarChar(100), data.sessionId || randomUUID())
                 .input('toolName', sql.NVarChar(100), data.toolName)
@@ -52,7 +53,6 @@ export class MCPRequestLogger {
                     (@sessionId, @toolName, @requestMethod, @requestParams, @clientIP, @userAgent, @agentId, @agentName, @agentVersion,
                      @responseTime, @success, @errorMessage, @resultSize)
                 `);
-            await pool.close();
         } catch (error) {
             // Don't throw - logging failures shouldn't break the MCP server
             console.error('Failed to log MCP request:', error);
@@ -64,7 +64,7 @@ export class MCPRequestLogger {
      */
     async getRequestStats(startDate?: Date, endDate?: Date): Promise<any> {
         try {
-            const pool = await sql.connect(this.connStr);
+            const pool = await getPool(this.connStr);
             
             const result = await pool.request()
                 .input('startDate', sql.DateTime2, startDate || new Date(Date.now() - 30 * 24 * 60 * 60 * 1000))
@@ -83,7 +83,6 @@ export class MCPRequestLogger {
                     ORDER BY RequestDate DESC, RequestCount DESC
                 `);
             
-            await pool.close();
             return result.recordset;
         } catch (error) {
             console.error('Failed to get request stats:', error);
@@ -96,7 +95,7 @@ export class MCPRequestLogger {
      */
     async getDailyRequestCounts(days: number = 30): Promise<any> {
         try {
-            const pool = await sql.connect(this.connStr);
+            const pool = await getPool(this.connStr);
             
             const result = await pool.request()
                 .input('days', sql.Int, days)
@@ -115,7 +114,6 @@ export class MCPRequestLogger {
                     ORDER BY RequestDate DESC
                 `);
             
-            await pool.close();
             return result.recordset;
         } catch (error) {
             console.error('Failed to get daily request counts:', error);
@@ -128,7 +126,7 @@ export class MCPRequestLogger {
      */
     async getPopularTools(days: number = 7): Promise<any> {
         try {
-            const pool = await sql.connect(this.connStr);
+            const pool = await getPool(this.connStr);
             
             const result = await pool.request()
                 .input('days', sql.Int, days)
@@ -144,7 +142,6 @@ export class MCPRequestLogger {
                     ORDER BY RequestCount DESC
                 `);
             
-            await pool.close();
             return result.recordset;
         } catch (error) {
             console.error('Failed to get popular tools:', error);
