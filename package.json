@@ -27,13 +27,13 @@
     "@modelcontextprotocol/inspector": "^0.18.0",
     "@types/express": "^5.0.6",
     "@types/mssql": "^9.1.8",
-    "@types/node": "^20.11.24",
+    "@types/node": "^26.6.11",
     "nodemon": "^3.1.11",
     "ts-node": "^10.9.1",
     "typescript": "^5.3.3"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=26"
   },
   "overrides": {
     "zod": "^4.6.7"
