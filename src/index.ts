@@ -86,6 +86,8 @@ import { runWithRequestAgentToken } from "./tracking/requestTokenContext.js";
 import { requestCallsProtectedTool } from "./auth/protectedTools.js";
 import { withClientBenefit } from "./clientBenefit.js";
 import { isTokenAcceptable, looksLikeOAuthToken, RESOURCE_URI } from "./auth/introspect.js";
+import { toSafeToolError, safeEqual } from "./security/safeErrors.js";
+import { ALLOWED_ORIGINS } from "./security/cors.js";
 import { mcpEndpointLimiter, isSignupRateLimited, requestCallsSignup } from "./auth/rateLimit.js";
 import {
   STAY_RESULTS_TEMPLATE_URI,
@@ -221,7 +223,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       });
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`emailMeShortlist failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('emailMeShortlist failed', err, true);
     }
   }
 
@@ -246,7 +248,7 @@ const callToolHandler = async (request: CallToolRequest) => {
           _meta: stayResultsToolInvocationMeta
         };
       } catch (err: any) {
-        throw new Error(`DB query failed: ${err?.message ?? String(err)}`);
+        throw toSafeToolError('DB query failed', err, false);
       }
     }
   if (request.params.name === "signupNomadStaysAccount") {
@@ -270,7 +272,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       });
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`signupNomadStaysAccount failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('signupNomadStaysAccount failed', err, true);
     }
   }
 
@@ -307,7 +309,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       };
     } catch (err: any) {
       // Surface the DB error to the client for easier debugging
-      throw new Error(`DB query failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('DB query failed', err, false);
     }
   }
 
@@ -344,7 +346,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       };
     } catch (err: any) {
       // Surface the DB error to the client for easier debugging
-      throw new Error(`DB query failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('DB query failed', err, false);
     }
   }
 
@@ -381,7 +383,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       };
     } catch (err: any) {
       // Surface the DB error to the client for easier debugging
-      throw new Error(`DB query failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('DB query failed', err, false);
     }
   }
 
@@ -410,7 +412,7 @@ const callToolHandler = async (request: CallToolRequest) => {
         }]
       };
     } catch (err: any) {
-      throw new Error(`Help center query failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('Help center query failed', err, true);
     }
   }
 
@@ -441,7 +443,7 @@ const callToolHandler = async (request: CallToolRequest) => {
         }]
       };
     } catch (err: any) {
-      throw new Error(`Help center article fetch failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('Help center article fetch failed', err, true);
     }
   }
 
@@ -462,7 +464,7 @@ const callToolHandler = async (request: CallToolRequest) => {
         }]
       };
     } catch (err: any) {
-      throw new Error(`Help center categories fetch failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('Help center categories fetch failed', err, true);
     }
   }
 
@@ -499,7 +501,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       };
     } catch (err: any) {
       // Surface the DB error to the client for easier debugging
-      throw new Error(`DB query failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('DB query failed', err, false);
     }
   }
 
@@ -531,7 +533,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       };
     } catch (err: any) {
       // Surface the DB error to the client for easier debugging
-      throw new Error(`DB query failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('DB query failed', err, false);
     }
   }
 
@@ -558,7 +560,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       };
     } catch (err: any) {
       // Surface the DB error to the client for easier debugging in dev
-      throw new Error(`DB query failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('DB query failed', err, false);
     }
   }
 
@@ -583,7 +585,7 @@ const callToolHandler = async (request: CallToolRequest) => {
         }]
       };
     } catch (err: any) {
-      throw new Error(`DB query failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('DB query failed', err, false);
     }
   }
 
@@ -622,7 +624,7 @@ const callToolHandler = async (request: CallToolRequest) => {
         _meta: availabilityToolInvocationMeta
       };
     } catch (err: any) {
-      throw new Error(`DB query failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('DB query failed', err, false);
     }
   }
 
@@ -661,7 +663,7 @@ const callToolHandler = async (request: CallToolRequest) => {
         _meta: availabilityToolInvocationMeta
       };
     } catch (err: any) {
-      throw new Error(`DB query failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('DB query failed', err, false);
     }
   }
 
@@ -700,7 +702,7 @@ const callToolHandler = async (request: CallToolRequest) => {
         }]
       };
     } catch (err: any) {
-      throw new Error(`DB query failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('DB query failed', err, false);
     }
   }
 
@@ -738,7 +740,7 @@ const callToolHandler = async (request: CallToolRequest) => {
         }]
       };
     } catch (err: any) {
-      throw new Error(`DB query failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('DB query failed', err, false);
     }
   }
 
@@ -773,7 +775,7 @@ const callToolHandler = async (request: CallToolRequest) => {
         }]
       };
     } catch (err: any) {
-      throw new Error(`DB query failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('DB query failed', err, false);
     }
   }
 
@@ -818,7 +820,7 @@ const callToolHandler = async (request: CallToolRequest) => {
         _meta: stayResultsToolInvocationMeta
       };
     } catch (err: any) {
-      throw new Error(`DB query failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('DB query failed', err, false);
     }
   }
 
@@ -845,7 +847,7 @@ const callToolHandler = async (request: CallToolRequest) => {
         }]
       };
     } catch (err: any) {
-      throw new Error(`DB query failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('DB query failed', err, false);
     }
   }
 
@@ -869,7 +871,7 @@ const callToolHandler = async (request: CallToolRequest) => {
         }]
       };
     } catch (err: any) {
-      throw new Error(`DB query failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('DB query failed', err, false);
     }
   }
 
@@ -911,7 +913,7 @@ const callToolHandler = async (request: CallToolRequest) => {
         _meta: stayResultsToolInvocationMeta
       };
     } catch (err: any) {
-      throw new Error(`DB query failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('DB query failed', err, false);
     }
   }
 
@@ -932,7 +934,7 @@ const callToolHandler = async (request: CallToolRequest) => {
         _meta: listCardsToolInvocationMeta
       };
     } catch (err: any) {
-      throw new Error(`getMyStays failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('getMyStays failed', err, true);
     }
   }
 
@@ -945,7 +947,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.getStayDetail(String(stayId));
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`getMyStayDetail failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('getMyStayDetail failed', err, true);
     }
   }
 
@@ -958,7 +960,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.getOnboardingStatus(String(stayId));
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`getMyStayOnboardingStatus failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('getMyStayOnboardingStatus failed', err, true);
     }
   }
 
@@ -971,7 +973,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.getRooms(String(stayId));
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`getMyStayRooms failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('getMyStayRooms failed', err, true);
     }
   }
 
@@ -984,7 +986,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.getPackages(String(stayId));
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`getMyStayPackages failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('getMyStayPackages failed', err, true);
     }
   }
 
@@ -997,7 +999,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.getStayOrganisational(String(stayId));
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`getMyStayOrganisationalData failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('getMyStayOrganisationalData failed', err, true);
     }
   }
 
@@ -1007,7 +1009,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.getBusinessProfile();
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`getMyBusinessProfile failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('getMyBusinessProfile failed', err, true);
     }
   }
 
@@ -1023,7 +1025,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       await mcpAgentClient.patchStayDetail(String(stayId), { title, description });
       return CompatibilityHelper.formatToolResponse({ updated: true, stayId });
     } catch (err: any) {
-      throw new Error(`updateStayDetail failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('updateStayDetail failed', err, true);
     }
   }
 
@@ -1039,7 +1041,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.createRoom(String(stayId), body);
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`createStayRoom failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('createStayRoom failed', err, true);
     }
   }
 
@@ -1055,7 +1057,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       await mcpAgentClient.patchRoom(String(stayId), String(roomId), body);
       return CompatibilityHelper.formatToolResponse({ updated: true, stayId, roomId });
     } catch (err: any) {
-      throw new Error(`updateStayRoom failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('updateStayRoom failed', err, true);
     }
   }
 
@@ -1067,7 +1069,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.getSupplierConnection(String(stayId));
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`getStaySupplierConnection failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('getStaySupplierConnection failed', err, true);
     }
   }
 
@@ -1084,7 +1086,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       await mcpAgentClient.patchSupplierConnection(String(stayId), body);
       return CompatibilityHelper.formatToolResponse({ updated: true, stayId, fields: Object.keys(body) });
     } catch (err: any) {
-      throw new Error(`updateStaySupplierConnection failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('updateStaySupplierConnection failed', err, true);
     }
   }
 
@@ -1097,7 +1099,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.listStayBookings(String(stayId), from ? String(from) : undefined);
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`listMyStayBookings failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('listMyStayBookings failed', err, true);
     }
   }
 
@@ -1115,7 +1117,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       });
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`confirmStayBooking failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('confirmStayBooking failed', err, true);
     }
   }
 
@@ -1129,7 +1131,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       await mcpAgentClient.deleteRoom(String(stayId), String(roomId));
       return CompatibilityHelper.formatToolResponse({ deleted: true, stayId, roomId });
     } catch (err: any) {
-      throw new Error(`deleteStayRoom failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('deleteStayRoom failed', err, true);
     }
   }
 
@@ -1141,7 +1143,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.getRoomTypesForStay(String(stayId));
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`getRoomTypeOptions failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('getRoomTypeOptions failed', err, true);
     }
   }
 
@@ -1151,7 +1153,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.getRoomFacilities();
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`getRoomFacilityOptions failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('getRoomFacilityOptions failed', err, true);
     }
   }
 
@@ -1169,7 +1171,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       await mcpAgentClient.deleteRoomPhoto(String(stayId), String(roomId), String(roomArea), String(fileName));
       return CompatibilityHelper.formatToolResponse({ deleted: true, stayId, roomId, roomArea, fileName });
     } catch (err: any) {
-      throw new Error(`deleteRoomPhoto failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('deleteRoomPhoto failed', err, true);
     }
   }
 
@@ -1189,7 +1191,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       await mcpAgentClient.reorderRoomPhotos(String(stayId), String(roomId), String(roomArea), { fileNames });
       return CompatibilityHelper.formatToolResponse({ reordered: true, stayId, roomId, roomArea });
     } catch (err: any) {
-      throw new Error(`reorderRoomPhotos failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('reorderRoomPhotos failed', err, true);
     }
   }
 
@@ -1205,7 +1207,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.createPackage(String(stayId), body);
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`createStayPackage failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('createStayPackage failed', err, true);
     }
   }
 
@@ -1221,7 +1223,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       await mcpAgentClient.patchPackage(String(stayId), String(packageId), body);
       return CompatibilityHelper.formatToolResponse({ updated: true, stayId, packageId });
     } catch (err: any) {
-      throw new Error(`updateStayPackage failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('updateStayPackage failed', err, true);
     }
   }
 
@@ -1235,7 +1237,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       await mcpAgentClient.deletePackage(String(stayId), String(packageId));
       return CompatibilityHelper.formatToolResponse({ deleted: true, stayId, packageId });
     } catch (err: any) {
-      throw new Error(`deleteStayPackage failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('deleteStayPackage failed', err, true);
     }
   }
 
@@ -1245,7 +1247,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.getCurrencies();
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`getCurrencyOptions failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('getCurrencyOptions failed', err, true);
     }
   }
 
@@ -1259,7 +1261,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       await mcpAgentClient.patchStayOrganisational(String(stayId), body);
       return CompatibilityHelper.formatToolResponse({ updated: true, stayId });
     } catch (err: any) {
-      throw new Error(`updateStayOrganisationalData failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('updateStayOrganisationalData failed', err, true);
     }
   }
 
@@ -1270,7 +1272,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       await mcpAgentClient.patchBusinessProfile(body);
       return CompatibilityHelper.formatToolResponse({ updated: true });
     } catch (err: any) {
-      throw new Error(`updateHostBusinessProfile failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('updateHostBusinessProfile failed', err, true);
     }
   }
 
@@ -1293,7 +1295,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.uploadPhoto(String(stayId), body);
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`uploadStayPhoto failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('uploadStayPhoto failed', err, true);
     }
   }
 
@@ -1305,7 +1307,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.getStayContacts(String(stayId));
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`getMyStayContacts failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('getMyStayContacts failed', err, true);
     }
   }
 
@@ -1318,7 +1320,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       await mcpAgentClient.patchStayContacts(String(stayId), body);
       return CompatibilityHelper.formatToolResponse({ updated: true, stayId });
     } catch (err: any) {
-      throw new Error(`updateStayContacts failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('updateStayContacts failed', err, true);
     }
   }
 
@@ -1332,7 +1334,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.getStayFacilities(String(stayId), String(group));
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`getMyStayFacilities failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('getMyStayFacilities failed', err, true);
     }
   }
 
@@ -1350,7 +1352,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       await mcpAgentClient.patchStayFacilities(String(stayId), String(group), { facilityDetailIds });
       return CompatibilityHelper.formatToolResponse({ updated: true, stayId, group });
     } catch (err: any) {
-      throw new Error(`updateStayFacilities failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('updateStayFacilities failed', err, true);
     }
   }
 
@@ -1360,7 +1362,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.getFacilityGroups();
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`getFacilityGroups failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('getFacilityGroups failed', err, true);
     }
   }
 
@@ -1370,7 +1372,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.getStayTypes();
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`getStayTypeOptions failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('getStayTypeOptions failed', err, true);
     }
   }
 
@@ -1380,7 +1382,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.getCountries();
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`getCountryOptions failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('getCountryOptions failed', err, true);
     }
   }
 
@@ -1390,7 +1392,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.getCancellationPolicies();
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`getCancellationPolicyOptions failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('getCancellationPolicyOptions failed', err, true);
     }
   }
 
@@ -1402,7 +1404,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.getAdditionalInformationOptions(String(filterName));
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`getAdditionalInformationOptions failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('getAdditionalInformationOptions failed', err, true);
     }
   }
 
@@ -1412,7 +1414,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.getBusinessModels();
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`getBusinessModelOptions failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('getBusinessModelOptions failed', err, true);
     }
   }
 
@@ -1424,7 +1426,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.getStayPhotos(String(stayId));
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`getMyStayPhotos failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('getMyStayPhotos failed', err, true);
     }
   }
 
@@ -1440,7 +1442,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       await mcpAgentClient.deleteStayPhoto(String(stayId), String(area), String(fileName));
       return CompatibilityHelper.formatToolResponse({ deleted: true, stayId, area, fileName });
     } catch (err: any) {
-      throw new Error(`deleteStayPhoto failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('deleteStayPhoto failed', err, true);
     }
   }
 
@@ -1458,7 +1460,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       await mcpAgentClient.reorderStayPhotos(String(stayId), String(area), { fileNames });
       return CompatibilityHelper.formatToolResponse({ reordered: true, stayId, area });
     } catch (err: any) {
-      throw new Error(`reorderStayPhotos failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('reorderStayPhotos failed', err, true);
     }
   }
 
@@ -1470,7 +1472,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.getProductInfo(String(productId));
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`getProductInfo failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('getProductInfo failed', err, true);
     }
   }
 
@@ -1483,7 +1485,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.purchaseProduct(String(productId), applicationId != null ? String(applicationId) : undefined);
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`purchaseProduct failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('purchaseProduct failed', err, true);
     }
   }
 
@@ -1495,7 +1497,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.getPurchaseStatus(String(saleId));
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`getPurchaseStatus failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('getPurchaseStatus failed', err, true);
     }
   }
 
@@ -1512,7 +1514,7 @@ const callToolHandler = async (request: CallToolRequest) => {
         _meta: listCardsToolInvocationMeta
       };
     } catch (err: any) {
-      throw new Error(`listStayApplications failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('listStayApplications failed', err, true);
     }
   }
 
@@ -1524,7 +1526,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.getStayApplication(String(applicationId));
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`getStayApplication failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('getStayApplication failed', err, true);
     }
   }
 
@@ -1535,7 +1537,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.createStayApplication(body);
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`createStayApplication failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('createStayApplication failed', err, true);
     }
   }
 
@@ -1547,7 +1549,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.saveStayApplication(String(applicationId), body);
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`saveStayApplication failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('saveStayApplication failed', err, true);
     }
   }
 
@@ -1559,7 +1561,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.submitStayApplication(String(applicationId));
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`submitStayApplication failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('submitStayApplication failed', err, true);
     }
   }
 
@@ -1576,7 +1578,7 @@ const callToolHandler = async (request: CallToolRequest) => {
         _meta: listCardsToolInvocationMeta
       };
     } catch (err: any) {
-      throw new Error(`listExperienceApplications failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('listExperienceApplications failed', err, true);
     }
   }
 
@@ -1588,7 +1590,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.getExperienceApplication(String(applicationId));
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`getExperienceApplication failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('getExperienceApplication failed', err, true);
     }
   }
 
@@ -1599,7 +1601,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.createExperienceApplication(body);
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`createExperienceApplication failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('createExperienceApplication failed', err, true);
     }
   }
 
@@ -1611,7 +1613,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.saveExperienceApplication(String(applicationId), body);
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`saveExperienceApplication failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('saveExperienceApplication failed', err, true);
     }
   }
 
@@ -1623,7 +1625,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.submitExperienceApplication(String(applicationId));
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`submitExperienceApplication failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('submitExperienceApplication failed', err, true);
     }
   }
 
@@ -1651,7 +1653,7 @@ const callToolHandler = async (request: CallToolRequest) => {
         _meta: bookingToolInvocationMeta
       };
     } catch (err: any) {
-      throw new Error(`quoteStayBooking failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('quoteStayBooking failed', err, true);
     }
   }
 
@@ -1673,7 +1675,7 @@ const callToolHandler = async (request: CallToolRequest) => {
         _meta: bookingToolInvocationMeta
       };
     } catch (err: any) {
-      throw new Error(`bookStay failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('bookStay failed', err, true);
     }
   }
 
@@ -1696,7 +1698,7 @@ const callToolHandler = async (request: CallToolRequest) => {
         structuredContent: result
       };
     } catch (err: any) {
-      throw new Error(`createStayEnquiry failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('createStayEnquiry failed', err, true);
     }
   }
 
@@ -1712,7 +1714,7 @@ const callToolHandler = async (request: CallToolRequest) => {
         _meta: bookingToolInvocationMeta
       };
     } catch (err: any) {
-      throw new Error(`getBookingStatus failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('getBookingStatus failed', err, true);
     }
   }
 
@@ -1727,7 +1729,7 @@ const callToolHandler = async (request: CallToolRequest) => {
         structuredContent: result
       };
     } catch (err: any) {
-      throw new Error(`getCancellationOptions failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('getCancellationOptions failed', err, true);
     }
   }
 
@@ -1749,7 +1751,7 @@ const callToolHandler = async (request: CallToolRequest) => {
         structuredContent: result
       };
     } catch (err: any) {
-      throw new Error(`cancelBooking failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('cancelBooking failed', err, true);
     }
   }
 
@@ -1768,7 +1770,7 @@ const callToolHandler = async (request: CallToolRequest) => {
         _meta: listCardsToolInvocationMeta
       };
     } catch (err: any) {
-      throw new Error(`listMyBookings failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('listMyBookings failed', err, true);
     }
   }
 
@@ -1785,7 +1787,7 @@ const callToolHandler = async (request: CallToolRequest) => {
         _meta: listCardsToolInvocationMeta
       };
     } catch (err: any) {
-      throw new Error(`listCoworkingApplications failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('listCoworkingApplications failed', err, true);
     }
   }
 
@@ -1797,7 +1799,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.getCoworkingApplication(String(applicationId));
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`getCoworkingApplication failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('getCoworkingApplication failed', err, true);
     }
   }
 
@@ -1808,7 +1810,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.createCoworkingApplication(body);
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`createCoworkingApplication failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('createCoworkingApplication failed', err, true);
     }
   }
 
@@ -1820,7 +1822,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.saveCoworkingApplication(String(applicationId), body);
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`saveCoworkingApplication failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('saveCoworkingApplication failed', err, true);
     }
   }
 
@@ -1832,7 +1834,7 @@ const callToolHandler = async (request: CallToolRequest) => {
       const result = await mcpAgentClient.submitCoworkingApplication(String(applicationId));
       return CompatibilityHelper.formatToolResponse(result);
     } catch (err: any) {
-      throw new Error(`submitCoworkingApplication failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('submitCoworkingApplication failed', err, true);
     }
   }
 
@@ -2041,7 +2043,7 @@ server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
 
       return { contents };
     } catch (err: any) {
-      throw new Error(`DB read failed: ${err?.message ?? String(err)}`);
+      throw toSafeToolError('DB read failed', err, true);
     }
   }
 
@@ -3624,7 +3626,24 @@ async function main() {
         // JSON body parser middleware
         // 27mb accommodates uploadStayPhoto's base64 payloads: a 20MB image (the app's own
         // max) becomes ~27MB once base64-encoded, plus JSON/field overhead.
-        app.use(express.json({ limit: '27mb' }));
+        //
+        // That large limit is only for AUTHENTICATED callers. This listener is public, so any
+        // request without an Authorization Bearer header is capped at 1 MB (413 beyond that).
+        const UNAUTH_BODY_LIMIT_BYTES = 1024 * 1024;
+        const largeJson = express.json({ limit: '27mb' });
+        const smallJson = express.json({ limit: UNAUTH_BODY_LIMIT_BYTES });
+        app.use((req, res, next) => {
+            const hasBearer = typeof req.headers['authorization'] === 'string'
+                && /^Bearer\s+\S+/i.test(req.headers['authorization']);
+            if (hasBearer) return largeJson(req, res, next);
+            const declared = Number(req.headers['content-length'] ?? 0);
+            if (Number.isFinite(declared) && declared > UNAUTH_BODY_LIMIT_BYTES) {
+                res.status(413).json({ error: 'Payload too large' });
+                return;
+            }
+            // Also enforces the cap for chunked bodies with no Content-Length (body-parser -> 413).
+            return smallJson(req, res, next);
+        });
         
         // Initialize request logger for tracking AI Agent visits
         const connectionString = process.env.NOMADSTAYS_DB_CONNECTION || '';
@@ -3645,13 +3664,7 @@ async function main() {
         // closes off malicious browser-based cross-origin use of a signed-in user's cookies —
         // it doesn't block any legitimate agent traffic, which was never CORS-gated to begin with.
         app.use((req, res, next) => {
-            const allowedOrigins = [
-                'https://mcp.nomadstays.com',
-                'https://dev-mcp.nomadstays.com',
-		'https://staging-mcp.nomadstays.com',
-                'http://localhost:3000',
-                'http://localhost:6274'
-            ];
+            const allowedOrigins = ALLOWED_ORIGINS;
             const origin = req.headers.origin;
             if (origin && allowedOrigins.includes(origin)) {
                 res.header('Access-Control-Allow-Origin', origin);
@@ -3714,6 +3727,18 @@ async function main() {
 
         // Initialize and add stats endpoints for tracking analytics
         const statsEndpoints = createStatsEndpoints(requestLogger);
+        // Stats expose usage analytics: off (404) unless MCP_STATS_KEY is set, and then only for
+        // callers presenting the same value in X-Stats-Key (constant-time compare).
+        app.use('/api/mcp/stats', (req, res, next) => {
+            const expected = process.env.MCP_STATS_KEY;
+            if (!expected) { res.status(404).json({ error: 'Not found' }); return; }
+            const provided = req.headers['x-stats-key'];
+            if (typeof provided !== 'string' || !safeEqual(provided, expected)) {
+                res.status(401).json({ error: 'Unauthorized' });
+                return;
+            }
+            next();
+        });
         app.get('/api/mcp/stats/daily', statsEndpoints.getDailyStats);
         app.get('/api/mcp/stats/tools', statsEndpoints.getToolStats);
         app.get('/api/mcp/stats/detailed', statsEndpoints.getDetailedStats);
@@ -3789,7 +3814,7 @@ async function main() {
                 if (!res.headersSent) {
                     res.status(500).json({
                         jsonrpc: '2.0',
-                        error: { code: -32603, message: 'Internal error', data: err?.message ?? String(err) },
+                        error: { code: -32603, message: 'Internal error' },
                         id: req.body?.id ?? null
                     });
                 }

@@ -23,7 +23,7 @@ export function createStatsEndpoints(logger: MCPRequestLogger) {
                 console.error('Error fetching daily stats:', error);
                 res.status(500).json({
                     success: false,
-                    error: error.message
+                    error: 'Internal error'
                 });
             }
         },
@@ -45,7 +45,7 @@ export function createStatsEndpoints(logger: MCPRequestLogger) {
                 console.error('Error fetching tool stats:', error);
                 res.status(500).json({
                     success: false,
-                    error: error.message
+                    error: 'Internal error'
                 });
             }
         },
@@ -72,7 +72,7 @@ export function createStatsEndpoints(logger: MCPRequestLogger) {
                 console.error('Error fetching detailed stats:', error);
                 res.status(500).json({
                     success: false,
-                    error: error.message
+                    error: 'Internal error'
                 });
             }
         }

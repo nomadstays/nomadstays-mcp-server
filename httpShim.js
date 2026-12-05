@@ -10,6 +10,15 @@
 import { createServer } from 'http';
 import { existsSync, readFileSync } from 'fs';
 
+// Same allowlist as src/security/cors.ts (used by src/index.ts). Keep in sync.
+const ALLOWED_ORIGINS = [
+  'https://mcp.nomadstays.com',
+  'https://dev-mcp.nomadstays.com',
+  'https://staging-mcp.nomadstays.com',
+  'http://localhost:3000',
+  'http://localhost:6274',
+];
+
 const PORT = process.env.PORT || 8080;
 
 (async function main() {
@@ -46,7 +55,11 @@ const PORT = process.env.PORT || 8080;
 
   // Fallback shim
   const server = createServer((req, res) => {
-    res.setHeader('Access-Control-Allow-Origin', '*');
+    const origin = req.headers.origin;
+    if (origin && ALLOWED_ORIGINS.includes(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+    }
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 

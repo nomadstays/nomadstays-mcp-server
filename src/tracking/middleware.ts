@@ -5,7 +5,7 @@ import { MCPRequestLogger } from './requestLogger.js';
 // signupNomadStaysAccount's password, but matched case-insensitively so a differently-cased or
 // future credential-shaped field (token, secret, apiKey, ...) is caught too rather than only
 // the one field known today.
-const SENSITIVE_KEY_PATTERN = /password|secret|token|apikey|api_key/i;
+const SENSITIVE_KEY_PATTERN = /password|secret|token|apikey|api_key|email|phone|name|contact|message|address|passport|request/i;
 
 // Large string values (base64 photo payloads chief among them) bloat tbMCPRequestTracking with
 // bytes nobody queries by, and there's no reason for that raw image data to sit in a log table.
@@ -14,7 +14,7 @@ const SENSITIVE_KEY_PATTERN = /password|secret|token|apikey|api_key/i;
 const MAX_LOGGED_STRING_LENGTH = 200;
 
 /** Deep-clones req.body.params, replacing sensitive/oversized values with a placeholder before logging. */
-function redactRequestParams(value: unknown, keyName?: string): unknown {
+function redactRequestParams(value: unknown, keyName?: string, topLevel = false): unknown {
     if (typeof value === 'string') {
         if (keyName && SENSITIVE_KEY_PATTERN.test(keyName)) return '[REDACTED]';
         if (value.length > MAX_LOGGED_STRING_LENGTH) return `[REDACTED: ${value.length} chars]`;
@@ -26,7 +26,8 @@ function redactRequestParams(value: unknown, keyName?: string): unknown {
     if (value && typeof value === 'object') {
         const result: Record<string, unknown> = {};
         for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-            result[k] = redactRequestParams(v, k);
+            // params.name is the tool name (also stored as toolName), not personal data.
+            result[k] = topLevel && k === 'name' && typeof v === 'string' ? v : redactRequestParams(v, k);
         }
         return result;
     }
@@ -106,7 +107,7 @@ export function createTrackingMiddleware(logger: MCPRequestLogger) {
                 sessionId,
                 toolName,
                 requestMethod,
-                requestParams: redactRequestParams(req.body?.params),
+                requestParams: redactRequestParams(req.body?.params, undefined, true),
                 clientIP,
                 userAgent,
                 agentId,
