@@ -47,7 +47,10 @@ function getBaseUrl(base: ApiBase = "agent"): string {
 }
 
 function getToken(): string {
-  const token = getRequestAgentToken() ?? process.env.NOMADSTAYS_MCP_AGENT_TOKEN;
+  // The shared env-var token is a stdio/local-only convenience. In HTTP mode every caller must
+  // present their own token, otherwise anonymous callers would act as the env token's account.
+  const isHttpMode = !!(process.env.PORT || process.env.HTTP_PORT);
+  const token = getRequestAgentToken() ?? (isHttpMode ? undefined : process.env.NOMADSTAYS_MCP_AGENT_TOKEN);
   if (!token) {
     throw new Error(
       "No MCP agent token supplied. Send 'Authorization: Bearer <token>' with your MCP request " +

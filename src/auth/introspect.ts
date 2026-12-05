@@ -31,11 +31,17 @@ export function looksLikeLegacyToken(token: string): boolean {
 }
 
 export async function introspectOAuthToken(token: string): Promise<{ active: boolean; sub?: string; aud?: string }> {
-  const response = await fetch(`${OAUTH_BASE_URL}/oauth/introspect`, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ token }).toString(),
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${OAUTH_BASE_URL}/oauth/introspect`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ token }).toString(),
+      signal: AbortSignal.timeout(5000),
+    });
+  } catch {
+    return { active: false }; // timeout / network failure: fail closed
+  }
 
   if (!response.ok) return { active: false };
   const data = await response.json() as { active: boolean; sub?: string; aud?: string };

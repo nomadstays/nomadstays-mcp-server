@@ -6,12 +6,23 @@
  * text for documentation purposes but are actually just owner-scoped reads, same as the
  * write tools below — the two categories behave identically for auth purposes).
  *
+ * Intentionally NOT listed (anonymous by design, call the site without a token): emailMeShortlist,
+ * signupNomadStaysAccount. Keep this list in sync when adding any tool that calls mcpAgentClient's
+ * token-based call().
+ *
  * Used for MCP "lazy authentication" (see docs/architecture note in index.ts's /mcp handler):
  * public tools work with zero credentials; calling one of these without a valid token gets a
  * transport-level 401 + WWW-Authenticate challenge instead of a silent tool-result error, so
  * MCP clients (Claude.ai, ChatGPT) that support the OAuth flow auto-prompt the user to connect.
  */
 export const PROTECTED_TOOLS = new Set([
+  "bookStay",
+  "cancelBooking",
+  "confirmStayBooking",
+  "createCoworkingApplication",
+  "createExperienceApplication",
+  "createStayApplication",
+  "createStayEnquiry",
   "createStayPackage",
   "createStayRoom",
   "deleteRoomPhoto",
@@ -19,25 +30,47 @@ export const PROTECTED_TOOLS = new Set([
   "deleteStayPhoto",
   "deleteStayRoom",
   "getAdditionalInformationOptions",
+  "getBookingStatus",
   "getBusinessModelOptions",
+  "getCancellationOptions",
   "getCancellationPolicyOptions",
   "getCountryOptions",
+  "getCoworkingApplication",
   "getCurrencyOptions",
+  "getExperienceApplication",
   "getFacilityGroups",
   "getMyBusinessProfile",
   "getMyStayContacts",
   "getMyStayDetail",
   "getMyStayFacilities",
+  "getMyStayOnboardingStatus",
   "getMyStayOrganisationalData",
   "getMyStayPackages",
   "getMyStayPhotos",
   "getMyStayRooms",
   "getMyStays",
+  "getProductInfo",
+  "getPurchaseStatus",
   "getRoomFacilityOptions",
   "getRoomTypeOptions",
+  "getStayApplication",
+  "getStaySupplierConnection",
   "getStayTypeOptions",
+  "listCoworkingApplications",
+  "listExperienceApplications",
+  "listMyBookings",
+  "listMyStayBookings",
+  "listStayApplications",
+  "purchaseProduct",
+  "quoteStayBooking",
   "reorderRoomPhotos",
   "reorderStayPhotos",
+  "saveCoworkingApplication",
+  "saveExperienceApplication",
+  "saveStayApplication",
+  "submitCoworkingApplication",
+  "submitExperienceApplication",
+  "submitStayApplication",
   "updateHostBusinessProfile",
   "updateStayContacts",
   "updateStayDetail",
@@ -45,6 +78,7 @@ export const PROTECTED_TOOLS = new Set([
   "updateStayOrganisationalData",
   "updateStayPackage",
   "updateStayRoom",
+  "updateStaySupplierConnection",
   "uploadStayPhoto",
 ]);
 
