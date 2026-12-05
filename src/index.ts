@@ -85,7 +85,7 @@ import { createStatsEndpoints } from "./tracking/statsEndpoints.js";
 import { runWithRequestAgentToken } from "./tracking/requestTokenContext.js";
 import { requestCallsProtectedTool } from "./auth/protectedTools.js";
 import { withClientBenefit } from "./clientBenefit.js";
-import { isTokenAcceptable, RESOURCE_URI } from "./auth/introspect.js";
+import { isTokenAcceptable, looksLikeOAuthToken, RESOURCE_URI } from "./auth/introspect.js";
 import { mcpEndpointLimiter, isSignupRateLimited, requestCallsSignup } from "./auth/rateLimit.js";
 import {
   STAY_RESULTS_TEMPLATE_URI,
@@ -2635,7 +2635,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           },
           required: ["stayId"]
         },
-        annotations: { title: "Update Stay Title and Description", readOnlyHint: false, destructiveHint: false, openWorldHint: false }
+        annotations: { title: "Update Stay Title and Description", readOnlyHint: false, destructiveHint: true, openWorldHint: false }
       },
       {
         name: "createStayRoom",
@@ -2686,7 +2686,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           },
           required: ["stayId", "roomId"]
         },
-        annotations: { title: "Update a Room", readOnlyHint: false, destructiveHint: false, openWorldHint: false }
+        annotations: { title: "Update a Room", readOnlyHint: false, destructiveHint: true, openWorldHint: false }
       },
       {
         name: "getStaySupplierConnection",
@@ -2713,7 +2713,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           },
           required: ["stayId"]
         },
-        annotations: { title: "Update Supplier Connection", readOnlyHint: false, destructiveHint: false, openWorldHint: false }
+        annotations: { title: "Update Supplier Connection", readOnlyHint: false, destructiveHint: true, openWorldHint: false }
       },
       {
         name: "listMyStayBookings",
@@ -2741,7 +2741,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           },
           required: ["pnr", "confirmed"]
         },
-        annotations: { title: "Confirm or Refuse a Booking", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+        annotations: { title: "Confirm or Refuse a Booking", readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false }
       },
       {
         name: "deleteStayRoom",
@@ -2806,7 +2806,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           },
           required: ["stayId", "roomId", "roomArea", "fileNames"]
         },
-        annotations: { title: "Reorder Room Photos", readOnlyHint: false, destructiveHint: false, openWorldHint: false }
+        annotations: { title: "Reorder Room Photos", readOnlyHint: false, destructiveHint: true, openWorldHint: false }
       },
       {
         name: "createStayPackage",
@@ -2878,7 +2878,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           },
           required: ["stayId", "packageId"]
         },
-        annotations: { title: "Update a Pricing Package", readOnlyHint: false, destructiveHint: false, openWorldHint: false }
+        annotations: { title: "Update a Pricing Package", readOnlyHint: false, destructiveHint: true, openWorldHint: false }
       },
       {
         name: "deleteStayPackage",
@@ -2943,7 +2943,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           },
           required: ["stayId"]
         },
-        annotations: { title: "Update Stay Organisational Data", readOnlyHint: false, destructiveHint: false, openWorldHint: false }
+        annotations: { title: "Update Stay Organisational Data", readOnlyHint: false, destructiveHint: true, openWorldHint: false }
       },
       {
         name: "updateHostBusinessProfile",
@@ -2958,7 +2958,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           },
           required: []
         },
-        annotations: { title: "Update My Business Profile", readOnlyHint: false, destructiveHint: false, openWorldHint: false }
+        annotations: { title: "Update My Business Profile", readOnlyHint: false, destructiveHint: true, openWorldHint: false }
       },
 
       {
@@ -3027,7 +3027,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           },
           required: ["stayId"]
         },
-        annotations: { title: "Update Stay Contacts and Social Links", readOnlyHint: false, destructiveHint: false, openWorldHint: false }
+        annotations: { title: "Update Stay Contacts and Social Links", readOnlyHint: false, destructiveHint: true, openWorldHint: false }
       },
       {
         name: "getMyStayFacilities",
@@ -3058,7 +3058,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           },
           required: ["stayId", "group", "facilityDetailIds"]
         },
-        annotations: { title: "Update Stay Facilities", readOnlyHint: false, destructiveHint: false, openWorldHint: false }
+        annotations: { title: "Update Stay Facilities", readOnlyHint: false, destructiveHint: true, openWorldHint: false }
       },
       {
         name: "getFacilityGroups",
@@ -3144,7 +3144,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           },
           required: ["stayId", "area", "fileNames"]
         },
-        annotations: { title: "Reorder Stay Photos", readOnlyHint: false, destructiveHint: false, openWorldHint: false }
+        annotations: { title: "Reorder Stay Photos", readOnlyHint: false, destructiveHint: true, openWorldHint: false }
       },
 
       {
@@ -3170,7 +3170,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           },
           required: ["productId"]
         },
-        annotations: { title: "Start a Product Purchase", readOnlyHint: false, destructiveHint: false, openWorldHint: false }
+        annotations: { title: "Start a Product Purchase", readOnlyHint: false, destructiveHint: true, openWorldHint: false }
       },
       {
         name: "getPurchaseStatus",
@@ -3281,7 +3281,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           },
           required: ["applicationId"]
         },
-        annotations: { title: "Update a Stay Application", readOnlyHint: false, destructiveHint: false, openWorldHint: false }
+        annotations: { title: "Update a Stay Application", readOnlyHint: false, destructiveHint: true, openWorldHint: false }
       },
       {
         name: "submitStayApplication",
@@ -3293,7 +3293,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           },
           required: ["applicationId"]
         },
-        annotations: { title: "Submit a Stay Application", readOnlyHint: false, destructiveHint: false, openWorldHint: false }
+        annotations: { title: "Submit a Stay Application", readOnlyHint: false, destructiveHint: true, openWorldHint: false }
       },
 
       {
@@ -3400,7 +3400,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           },
           required: ["applicationId"]
         },
-        annotations: { title: "Update an Experience Application", readOnlyHint: false, destructiveHint: false, openWorldHint: false }
+        annotations: { title: "Update an Experience Application", readOnlyHint: false, destructiveHint: true, openWorldHint: false }
       },
       {
         name: "submitExperienceApplication",
@@ -3412,7 +3412,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           },
           required: ["applicationId"]
         },
-        annotations: { title: "Submit an Experience Application", readOnlyHint: false, destructiveHint: false, openWorldHint: false }
+        annotations: { title: "Submit an Experience Application", readOnlyHint: false, destructiveHint: true, openWorldHint: false }
       },
 
       {
@@ -3449,7 +3449,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           required: ["quoteId"]
         },
         _meta: bookingWidgetMeta,
-        annotations: { title: "Book a Stay", readOnlyHint: false, destructiveHint: false, openWorldHint: false }
+        annotations: { title: "Book a Stay", readOnlyHint: false, destructiveHint: true, openWorldHint: false }
       },
       {
         name: "createStayEnquiry",
@@ -3577,7 +3577,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           },
           required: ["applicationId"]
         },
-        annotations: { title: "Update a Coworking Application", readOnlyHint: false, destructiveHint: false, openWorldHint: false }
+        annotations: { title: "Update a Coworking Application", readOnlyHint: false, destructiveHint: true, openWorldHint: false }
       },
       {
         name: "submitCoworkingApplication",
@@ -3589,7 +3589,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           },
           required: ["applicationId"]
         },
-        annotations: { title: "Submit a Coworking Application", readOnlyHint: false, destructiveHint: false, openWorldHint: false }
+        annotations: { title: "Submit a Coworking Application", readOnlyHint: false, destructiveHint: true, openWorldHint: false }
       }
     ]
   };
@@ -3741,7 +3741,12 @@ async function main() {
                 // MCP clients (Claude.ai, ChatGPT) only auto-trigger their OAuth "Connect" UI on
                 // a real 401, never on a 200 with isError:true — an ordinary thrown Error from
                 // deep in a tool handler (as this server used to rely on) is invisible to them.
-                if (requestCallsProtectedTool(req.body) && !(await isTokenAcceptable(callerToken))) {
+                // Also validate any OAuth-shaped Bearer token presented on a PUBLIC tool call: a token
+                // minted for another resource (wrong audience) or no longer active is refused rather
+                // than silently ignored. Absent/legacy/other-shaped tokens still reach public tools.
+                const needsAuth = requestCallsProtectedTool(req.body)
+                    || (callerToken !== undefined && looksLikeOAuthToken(callerToken));
+                if (needsAuth && !(await isTokenAcceptable(callerToken))) {
                     res.status(401)
                         .set('WWW-Authenticate', `Bearer resource_metadata="https://mcp.nomadstays.com/.well-known/oauth-protected-resource"`)
                         .json({
