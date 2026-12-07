@@ -71,6 +71,33 @@ Stay, Experience, and Coworking applications each go through the same `list` / `
 | `cancelBooking` | Cancel the caller's own paid booking (requires `confirm: true`); refund/credit to the member's wallet, Custom policy sends a request only |
 | `createStayEnquiry` | Enquire about a Stay that can't be booked right now; the Nomad Stays team replies to the member by email |
 
+## WANTED tools (reverse booking)
+
+A nomad posts a request (area, dates, budget); Stay Partners send offers; the nomad accepts one and pays. If WANTED is ever switched off on the site (`Wanted:Enabled=false`), every one of these tools returns a 404 error. Nomad tools need the OAuth `bookings` scope, Stay Partner tools the `listings` scope (or the agent token).
+
+**Nomad side**
+
+| Tool | Description |
+|---|---|
+| `getWantedReferenceData` | Countries, currencies, stay types, amenities, the public-sharing notice and limits |
+| `createWantedRequest` | Post a request. With public sharing on (default) the agent must send back the `sharingNoticeVersion` it showed the member |
+| `listMyWantedRequests` / `getMyWantedRequest` / `closeWantedRequest` | Your requests, one request with its status and `bookingPnr`, and closing one |
+| `listWantedOffers` | Offers on a request, ranked by price, with what the nomad pays and unread messages |
+| `acceptWantedOffer` | Reserve an offer (requires `acceptTerms: true`); returns a `checkoutUrl` the member pays on themselves. Agents never take card details |
+| `getWantedMessages` / `sendWantedMessage` | Conversation with a Stay Partner (contact details are redacted until paid) |
+| `getWantedCancellationOptions` / `cancelWantedBooking` | Cancellation fee preview, and cancelling (requires `confirm: true`) |
+
+**Stay Partner side**
+
+| Tool | Description |
+|---|---|
+| `listWantedRequestsForMyStays` | Requests near your Stays (the exact pin is never shown), other regions, and which Stays and rooms can offer |
+| `placeWantedOffer` | Send a net offer for a Stay and room; needs a card on file |
+| `listMyWantedOffers` / `withdrawWantedOffer` | Your offers and withdrawing one |
+| `getWantedCardStatus` | Whether a payment card is on file (read-only; cards are added on the website) |
+| `listWantedPartnerConversations` / `getWantedPartnerMessages` / `sendWantedPartnerMessage` | Messages, replies, and pre-offer questions to a nomad |
+| `getWantedPartnerCancellationOptions` / `cancelWantedBookingAsPartner` | Cancellation fee preview, and cancelling (requires `confirm: true`) |
+
 ## Trusted Stay Partner management tools
 
 The tools above are read-only and public (aside from applications, which are self-service but still token-gated). A separate set of tools lets an **authorized Trusted Stay Partner's own AI agent** read AND write their own listing data — with the same capabilities (no more, no less) as they have via the Nomad Stays admin UI. These require a bearer token issued from the partner's Operator Information page at `www.nomadstays.com/stayadmin/user-profile-stays` (2FA must be enabled on the account to request one), set as `NOMADSTAYS_MCP_AGENT_TOKEN`. Every call is scoped server-side to Stays the authenticated account actually owns.

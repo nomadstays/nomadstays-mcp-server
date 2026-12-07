@@ -1,3 +1,5 @@
+import { WANTED_TOOL_NAMES } from "../wanted/wantedTools.js";
+
 /**
  * Owner-scoped tools that require a caller-supplied MCP agent token — every tool whose
  * handler calls mcpAgentClient (see src/db/mcpAgentClient.ts). Derived directly from the
@@ -16,6 +18,9 @@
  * MCP clients (Claude.ai, ChatGPT) that support the OAuth flow auto-prompt the user to connect.
  */
 export const PROTECTED_TOOLS = new Set([
+  // Every WANTED tool, both sides (nomad 'bookings' scope, Stay Partner 'listings' scope). Spread from the
+  // tool definitions themselves so a new WANTED tool can never be added without the auth challenge.
+  ...WANTED_TOOL_NAMES,
   "bookStay",
   "cancelBooking",
   "confirmStayBooking",

@@ -36,6 +36,10 @@ const API_BASES = {
   experienceApplication: "mcp-experience-application",
   coworkingApplication: "mcp-coworking-application",
   stayBooking: "mcp-stay-booking",
+  // WANTED (Controllers/McpWantedRequestApiController.cs = the nomad's side, "bookings" scope;
+  // Controllers/McpWantedStayApiController.cs = the Stay Partner's side, "listings" scope).
+  wantedRequest: "mcp-wanted-request",
+  wantedStay: "mcp-wanted-stay",
 } as const;
 type ApiBase = keyof typeof API_BASES;
 
@@ -319,4 +323,56 @@ export const mcpAgentClient = {
     arrivalDate?: string;
     nights?: number;
   }) => call("POST", `/enquiry`, body, "stayBooking"),
+
+  // ── WANTED, the nomad's side (Controllers/McpWantedRequestApiController.cs) ─
+  // A nomad posts what they want (area, dates, budget); Stay Partners send offers; the nomad picks one.
+  // Gated on the "McpMember" role (the "bookings" scope), like Stay Booking above, and by the site's
+  // Wanted:Enabled flag: while WANTED is hidden every one of these returns 404. The agent never takes a card:
+  // acceptWantedOffer returns a hosted checkoutUrl the member pays on themselves.
+  getWantedReference: () => call("GET", `/reference`, undefined, "wantedRequest"),
+  createWantedRequest: (body: unknown) => call("POST", `/`, body, "wantedRequest"),
+  listMyWantedRequests: () => call("GET", `/`, undefined, "wantedRequest"),
+  getMyWantedRequest: (requestId: string | number) => call("GET", `/${requestId}`, undefined, "wantedRequest"),
+  closeWantedRequest: (requestId: string | number) =>
+    call("POST", `/${requestId}/close`, undefined, "wantedRequest"),
+  listWantedOffers: (requestId: string | number) =>
+    call("GET", `/${requestId}/offers`, undefined, "wantedRequest"),
+  acceptWantedOffer: (bidId: string | number, body: { acceptTerms: boolean }) =>
+    call("POST", `/offers/${bidId}/accept`, body, "wantedRequest"),
+  getWantedMessages: (threadId: string | number) =>
+    call("GET", `/threads/${threadId}/messages`, undefined, "wantedRequest"),
+  replyWantedThread: (threadId: string | number, message: string) =>
+    call("POST", `/threads/${threadId}/messages`, { message }, "wantedRequest"),
+  messageWantedOffer: (bidId: string | number, message: string) =>
+    call("POST", `/offers/${bidId}/messages`, { message }, "wantedRequest"),
+  getWantedCancellation: (pnr: string) =>
+    call("GET", `/bookings/${encodeURIComponent(pnr)}/cancellation`, undefined, "wantedRequest"),
+  cancelWantedBooking: (pnr: string, body: { confirm: boolean; reason?: string }) =>
+    call("POST", `/bookings/${encodeURIComponent(pnr)}/cancel`, body, "wantedRequest"),
+
+  // ── WANTED, the Stay Partner's side (Controllers/McpWantedStayApiController.cs) ─
+  // Gated on the "McpAgent" role (the "listings" scope). Every call is scoped server-side to Stays the
+  // token's own account owns. A partner sends the NET they want to receive; the nomad pays net / 0.88.
+  listWantedRequestsForMyStays: () => call("GET", `/requests`, undefined, "wantedStay"),
+  placeWantedOffer: (
+    requestId: string | number,
+    body: { stayId: number; roomId?: number; netAmount: number; currencyId?: number; note?: string; autoRenew?: boolean },
+  ) => call("POST", `/requests/${requestId}/offers`, body, "wantedStay"),
+  listMyWantedOffers: () => call("GET", `/offers`, undefined, "wantedStay"),
+  withdrawWantedOffer: (bidId: string | number) =>
+    call("POST", `/offers/${bidId}/withdraw`, undefined, "wantedStay"),
+  getWantedCardStatus: () => call("GET", `/card`, undefined, "wantedStay"),
+  listWantedPartnerConversations: () => call("GET", `/threads`, undefined, "wantedStay"),
+  getWantedPartnerMessages: (threadId: string | number) =>
+    call("GET", `/threads/${threadId}/messages`, undefined, "wantedStay"),
+  replyWantedPartnerThread: (threadId: string | number, message: string) =>
+    call("POST", `/threads/${threadId}/messages`, { message }, "wantedStay"),
+  messageWantedPartnerOffer: (bidId: string | number, message: string) =>
+    call("POST", `/offers/${bidId}/messages`, { message }, "wantedStay"),
+  askWantedNomad: (requestId: string | number, body: { stayId: number; message: string }) =>
+    call("POST", `/requests/${requestId}/questions`, body, "wantedStay"),
+  getWantedPartnerCancellation: (pnr: string) =>
+    call("GET", `/bookings/${encodeURIComponent(pnr)}/cancellation`, undefined, "wantedStay"),
+  cancelWantedBookingAsPartner: (pnr: string, body: { confirm: boolean; reason?: string }) =>
+    call("POST", `/bookings/${encodeURIComponent(pnr)}/cancel`, body, "wantedStay"),
 };

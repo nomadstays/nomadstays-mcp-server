@@ -85,6 +85,7 @@ import { createStatsEndpoints } from "./tracking/statsEndpoints.js";
 import { runWithRequestAgentToken } from "./tracking/requestTokenContext.js";
 import { requestCallsProtectedTool } from "./auth/protectedTools.js";
 import { withClientBenefit } from "./clientBenefit.js";
+import { WANTED_TOOLS, WANTED_TOOL_NAMES, runWantedTool, asStructured } from "./wanted/wantedTools.js";
 import { isTokenAcceptable, looksLikeOAuthToken, RESOURCE_URI } from "./auth/introspect.js";
 import { toSafeToolError, safeEqual } from "./security/safeErrors.js";
 import { ALLOWED_ORIGINS } from "./security/cors.js";
@@ -1838,6 +1839,19 @@ const callToolHandler = async (request: CallToolRequest) => {
     }
   }
 
+  // WANTED, both sides (nomad = 'bookings' scope, Stay Partner = 'listings' scope): src/wanted/wantedTools.ts.
+  if (WANTED_TOOL_NAMES.has(request.params.name)) {
+    try {
+      const result = await runWantedTool(request.params.name, (request.params.arguments ?? {}) as Record<string, unknown>);
+      return {
+        ...CompatibilityHelper.formatToolResponse(result),
+        structuredContent: asStructured(result)
+      };
+    } catch (err: any) {
+      throw new Error(`${request.params.name} failed: ${err?.message ?? String(err)}`);
+    }
+  }
+
   throw new Error("Unknown tool");
 };
 
@@ -2086,6 +2100,7 @@ server.setRequestHandler(GetPromptRequestSchema, async (request) => {
 server.setRequestHandler(ListToolsRequestSchema, async () => {
   return {
     tools: [
+      ...WANTED_TOOLS,
       {
         name: "getStayByID",
         description: "Returns full details for a single stay. The id parameter searches both EntryId and StayId fields. Each entry in Offers is a full price including taxes and charges for its lengthOfStay (7, 14 or 21 nights, or 1 calendar month). Where an offer has a priceComparison, it is a checked price for the same stay elsewhere (Airbnb's or Booking.com's total) with the date it was checked: quote it with its source and date when the person is comparing prices, and do not state a comparison for an offer that has none.",
