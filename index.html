@@ -724,6 +724,117 @@
                             <td>stayId, roomId, roomArea, fileNames (full ordered list)</td>
                         </tr>
                         <tr>
+                            <td colspan="3" style="background: #f0f0f0; font-weight: bold; padding: 0.75rem;">🧭 WANTED Tools for Nomads (reverse booking) <span style="font-weight: normal; font-size: 0.85rem; color: #6c757d;">(post a request, Stay Partners send offers, you accept one and pay; require an MCP agent token or the OAuth bookings scope)</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>getWantedReferenceData</code></td>
+                            <td>Countries, currencies, stay types, amenities, the public-sharing notice and limits for WANTED requests</td>
+                            <td>None</td>
+                        </tr>
+                        <tr>
+                            <td><code>createWantedRequest</code></td>
+                            <td>Post a WANTED request (area, dates, budget). With public sharing on (default) the agent must send back the sharingNoticeVersion it showed the member</td>
+                            <td>lat, lng, countryId, area, checkInDate, nights, budgetMin, budgetMax, budgetCurrencyId (all required); radiusKm, flexDays, guests, stayTypeId, mustHaveAmenityIds, niceToHaveAmenityIds, publicSharing, sharingNoticeVersion, idempotencyKey (optional)</td>
+                        </tr>
+                        <tr>
+                            <td><code>listMyWantedRequests</code></td>
+                            <td>List the member's WANTED requests</td>
+                            <td>None</td>
+                        </tr>
+                        <tr>
+                            <td><code>getMyWantedRequest</code></td>
+                            <td>One request with its status and bookingPnr</td>
+                            <td>requestId (number)</td>
+                        </tr>
+                        <tr>
+                            <td><code>closeWantedRequest</code></td>
+                            <td>Close (withdraw) a request</td>
+                            <td>requestId (number)</td>
+                        </tr>
+                        <tr>
+                            <td><code>listWantedOffers</code></td>
+                            <td>Offers on a request, ranked by price, with what the nomad pays and unread messages</td>
+                            <td>requestId (number)</td>
+                        </tr>
+                        <tr>
+                            <td><code>acceptWantedOffer</code></td>
+                            <td>Reserve an offer. Returns a checkoutUrl the member opens and pays themselves; agents never take card details</td>
+                            <td>bidId (number), acceptTerms (boolean, must be true)</td>
+                        </tr>
+                        <tr>
+                            <td><code>getWantedMessages</code></td>
+                            <td>Read the conversation with a Stay Partner (contact details are redacted until paid)</td>
+                            <td>threadId (number)</td>
+                        </tr>
+                        <tr>
+                            <td><code>sendWantedMessage</code></td>
+                            <td>Send a message to a Stay Partner, about an offer or on an existing conversation</td>
+                            <td>message (string, up to 2000 characters), threadId or bidId (number)</td>
+                        </tr>
+                        <tr>
+                            <td><code>getWantedCancellationOptions</code></td>
+                            <td>Preview the cancellation fee for a WANTED booking</td>
+                            <td>pnr (string)</td>
+                        </tr>
+                        <tr>
+                            <td><code>cancelWantedBooking</code></td>
+                            <td>Cancel a WANTED booking. Only after the member has explicitly agreed to cancel and lose the fee</td>
+                            <td>pnr (string), confirm (boolean, must be true), reason (string, at least 10 characters)</td>
+                        </tr>
+                        <tr>
+                            <td colspan="3" style="background: #f0f0f0; font-weight: bold; padding: 0.75rem;">🏡 WANTED Tools for Stay Partners <span style="font-weight: normal; font-size: 0.85rem; color: #6c757d;">(require an MCP agent token or the OAuth listings scope)</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>listWantedRequestsForMyStays</code></td>
+                            <td>Requests near the partner's Stays (the exact pin is never shown), requests in other regions, and which Stays and rooms can offer</td>
+                            <td>None</td>
+                        </tr>
+                        <tr>
+                            <td><code>placeWantedOffer</code></td>
+                            <td>Send a net offer for a Stay and room. Needs a payment card on file</td>
+                            <td>requestId, stayId, netAmount (required); roomId, currencyId, note (up to 500 characters), autoRenew (optional)</td>
+                        </tr>
+                        <tr>
+                            <td><code>listMyWantedOffers</code></td>
+                            <td>The partner's offers, with their status and bookingPnr</td>
+                            <td>None</td>
+                        </tr>
+                        <tr>
+                            <td><code>withdrawWantedOffer</code></td>
+                            <td>Withdraw an offer</td>
+                            <td>bidId (number)</td>
+                        </tr>
+                        <tr>
+                            <td><code>getWantedCardStatus</code></td>
+                            <td>Whether a payment card is on file (read-only; cards are added on the website)</td>
+                            <td>None</td>
+                        </tr>
+                        <tr>
+                            <td><code>listWantedPartnerConversations</code></td>
+                            <td>List the partner's WANTED conversations with nomads</td>
+                            <td>None</td>
+                        </tr>
+                        <tr>
+                            <td><code>getWantedPartnerMessages</code></td>
+                            <td>Read one conversation</td>
+                            <td>threadId (number)</td>
+                        </tr>
+                        <tr>
+                            <td><code>sendWantedPartnerMessage</code></td>
+                            <td>Reply, write about an offer, or ask a nomad a question before making an offer</td>
+                            <td>message (string, up to 2000 characters), threadId, or bidId, or requestId + stayId</td>
+                        </tr>
+                        <tr>
+                            <td><code>getWantedPartnerCancellationOptions</code></td>
+                            <td>Preview the cancellation fee for a WANTED booking the partner holds</td>
+                            <td>pnr (string)</td>
+                        </tr>
+                        <tr>
+                            <td><code>cancelWantedBookingAsPartner</code></td>
+                            <td>Cancel a WANTED booking. Only after the partner has explicitly agreed to cancel and pay the fee</td>
+                            <td>pnr (string), confirm (boolean, must be true), reason (string, at least 10 characters)</td>
+                        </tr>
+                        <tr>
                             <td colspan="3" style="background: #f0f0f0; font-weight: bold; padding: 0.75rem;">💳 Product Payment Tools <span style="font-weight: normal; font-size: 0.85rem; color: #6c757d;">(require an MCP agent token)</span></td>
                         </tr>
                         <tr>
