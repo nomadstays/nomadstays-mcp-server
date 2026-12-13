@@ -19,6 +19,7 @@ Full, current tool list: 78 tools total. See [mcp.nomadstays.com](https://mcp.no
 | `getStaysByBudget` | Find stays within a budget for a given duration and currency |
 | `getStaysByAmenities` | Filter by amenities (WiFi, Pool, Air Conditioning…) |
 | `getStaysByWiFiSpeed` | Filter by minimum WiFi download speed (Mbps) |
+| `getStaysByWorkReadiness` | Stays at or above a minimum [Work-Readiness Score](https://www.nomadstays.com/work-readiness-score) (out of 10), by confidence, country or city |
 | `getStayByID` | Full details for a single stay |
 | `getStayCountsByCountry` | Number of stays per country, most first (optional continent filter) |
 | `getAllLifestyles` | List all available lifestyle categories |
@@ -197,3 +198,8 @@ The production Nomad Stays deployment runs its MCP servers as Docker containers 
 - [@modelcontextprotocol/sdk](https://github.com/modelcontextprotocol/typescript-sdk)
 - Express (HTTP mode)
 - mssql (SQL Server connectivity)
+
+
+## Work-Readiness Score
+
+Every Stay returned by the search tools and `getStayByID` carries a `WorkReadiness` object: the score out of 10, its confidence (High, Medium, Low), the parts that make it up with their sources, and the parts not yet known. It is based on partner-declared details, AI-read photos and saved tests, and is in Beta. Stays without a score show `NotYetAssessed` or `NotEnoughData`. `getStayByID` also lists the individual items in each part. Use `getStaysByWorkReadiness` to find Stays at or above a minimum score. How the score is made, for people and agents: https://www.nomadstays.com/work-readiness-score

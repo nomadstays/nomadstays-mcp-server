@@ -85,6 +85,7 @@ import { createStatsEndpoints } from "./tracking/statsEndpoints.js";
 import { runWithRequestAgentToken } from "./tracking/requestTokenContext.js";
 import { requestCallsProtectedTool } from "./auth/protectedTools.js";
 import { withClientBenefit } from "./clientBenefit.js";
+import { withWorkReadiness } from "./workReadiness.js";
 import { WANTED_TOOLS, WANTED_TOOL_NAMES, runWantedTool, asStructured } from "./wanted/wantedTools.js";
 import { isTokenAcceptable, looksLikeOAuthToken, RESOURCE_URI } from "./auth/introspect.js";
 import { toSafeToolError, safeEqual } from "./security/safeErrors.js";
@@ -184,7 +185,7 @@ const CompatibilityHelper = {
  * shared instance further below — that path is genuinely single-connection for its whole
  * process lifetime, so the race doesn't apply there.
  */
-const SERVER_VERSION = "0.10.0";
+const SERVER_VERSION = "0.11.0";
 
 function createServer(): Server {
   const server = new Server(
@@ -240,6 +241,37 @@ const callToolHandler = async (request: CallToolRequest) => {
       try {
         const { getStaysByWiFiSpeed } = await import('./db/getStaysByWiFiSpeed.js');
         const stays = await getStaysByWiFiSpeed(connStr, { minWiFiDownloadSpeed, limit });
+        return {
+          content: [{
+            type: "text" as const,
+            text: JSON.stringify(stays)
+          }],
+          structuredContent: { stays },
+          _meta: stayResultsToolInvocationMeta
+        };
+      } catch (err: any) {
+        throw toSafeToolError('DB query failed', err, false);
+      }
+    }
+  if (request.params.name === "getStaysByWorkReadiness") {
+      const { dbConnectionFromEnv, clampScore, allowedConfidences } = await import('./workReadiness.js');
+      const args = request.params.arguments ?? {};
+      const minScore = clampScore(args.minScore, 7);
+      const limit = Math.min(Math.max(Number(args.limit) || 15, 1), 50);
+      const minConfidence = ["Low", "Medium", "High"].includes(String(args.minConfidence)) ? String(args.minConfidence) : "Medium";
+      const connStr = dbConnectionFromEnv();
+      if (!connStr) {
+        throw new Error("Environment variable NOMADSTAYS_DB_CONNECTION must be set to query the database");
+      }
+      try {
+        const { getStaysByWorkReadiness } = await import('./db/getStaysByWorkReadiness.js');
+        const stays = await getStaysByWorkReadiness(connStr, {
+          minScore,
+          confidences: allowedConfidences(minConfidence),
+          country: args.country ? String(args.country) : undefined,
+          city: args.city ? String(args.city) : undefined,
+          limit,
+        });
         return {
           content: [{
             type: "text" as const,
@@ -1857,7 +1889,7 @@ const callToolHandler = async (request: CallToolRequest) => {
 
 // Append the "free account = 5% saving" note to price-carrying tool results (see clientBenefit.ts).
 server.setRequestHandler(CallToolRequestSchema, async (request) =>
-  withClientBenefit(request.params.name, (await callToolHandler(request)) as any));
+  withClientBenefit(request.params.name, await withWorkReadiness(request.params.name, (await callToolHandler(request)) as any)));
 
 /**
  * Handler for listing available stays as resources.
@@ -2363,6 +2395,28 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
         annotations: { title: "Find Stays with Fast Wi-Fi", readOnlyHint: true, destructiveHint: false, openWorldHint: false }
       },
 
+      {
+        name: "getStaysByWorkReadiness",
+        description: "Find Stays whose Work-Readiness Score (out of 10) is at or above a minimum, best first, bookable Stays ahead of enquiry-only ones. " +
+          "The score shows how well a Stay is set up for remote work and is based on partner-declared details, AI-read photos and saved tests (Wi-Fi speed test, workspace, power, coworking nearby, backup). " +
+          "Each result has a WorkReadiness object with the score, confidence (High, Medium or Low), the parts that make it up with their sources, and the parts not yet known. " +
+          "Only Stays with enough evidence for a number are returned, so a Stay missing from the results has a lower score or not enough evidence yet. " +
+          "When presenting scores, give the confidence and sources, say it is in Beta, and link the explanation: https://www.nomadstays.com/work-readiness-score . " +
+          "Do not call the score verified or inspected.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            minScore: { type: "number", description: "Minimum score out of 10 (default 7). 9 or more is strong evidence of fast Wi-Fi and a proper desk setup." },
+            minConfidence: { type: "string", enum: ["Low", "Medium", "High"], description: "Minimum confidence (default Medium). High means four or more parts have evidence, including a saved speed test and a workspace seen in photos." },
+            country: { type: "string", description: "Optional country name or 2-letter code, for example Portugal or PT" },
+            city: { type: "string", description: "Optional city name, exact match" },
+            limit: { type: "number", description: "Maximum results (default 15, max 50)" }
+          },
+          required: []
+        },
+        _meta: stayResultsWidgetMeta,
+        annotations: { title: "Find Work-Ready Stays", readOnlyHint: true, destructiveHint: false, openWorldHint: false }
+      },
       {
         name: "getAllLifestyles",
         description: "Returns all active lifestyle/genre categories available in NomadStays. Use this to discover what lifestyle categories exist before searching with getStaysByLifestyle.",

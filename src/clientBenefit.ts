@@ -24,6 +24,7 @@ const PRICE_TOOLS = new Set<string>([
     'getStaysByLifestyle',
     'getStaysByAmenities',
     'getStaysByWiFiSpeed',
+    'getStaysByWorkReadiness',
     'checkStayAvailability',
     'findNearestAvailability',
     'getRoomAvailability',
