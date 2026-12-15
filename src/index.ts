@@ -91,6 +91,7 @@ import { isTokenAcceptable, looksLikeOAuthToken, RESOURCE_URI } from "./auth/int
 import { toSafeToolError, safeEqual } from "./security/safeErrors.js";
 import { ALLOWED_ORIGINS } from "./security/cors.js";
 import { mcpEndpointLimiter, isSignupRateLimited, requestCallsSignup } from "./auth/rateLimit.js";
+import { findCanaryCall, logCanaryTripped, alertPumble, canaryResult, recordTrip, isBlocked, alertBlocked } from "./security/canary.js";
 import {
   STAY_RESULTS_TEMPLATE_URI,
   stayResultsWidgetMeta,
@@ -3822,6 +3823,11 @@ async function main() {
         // between callers, since there is no session to correlate them by.
         app.post('/mcp', mcpEndpointLimiter, async (req, res) => {
             try {
+                // Repeat canary offenders are refused for 24h (see security/canary.ts).
+                if (isBlocked(req.ip || req.socket.remoteAddress || 'unknown')) {
+                    res.status(403).json({ jsonrpc: '2.0', error: { code: -32003, message: 'Forbidden' }, id: null });
+                    return;
+                }
                 const authHeader = req.headers['authorization'];
                 const bearerMatch = typeof authHeader === 'string' ? authHeader.match(/^Bearer\s+(.+)$/i) : null;
                 const callerToken = bearerMatch ? bearerMatch[1].trim() : undefined;
@@ -3848,6 +3854,18 @@ async function main() {
                             error: { code: -32001, message: 'Authentication required for this tool.' },
                             id: req.body?.id ?? null,
                         });
+                    return;
+                }
+
+                // Canary tools: never listed, never legitimate. Alert and answer with fake data (see security/canary.ts).
+                const canaryCall = findCanaryCall(req.body);
+                if (canaryCall) {
+                    const canaryIp = req.ip || (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || 'unknown';
+                    const canaryUa = String(req.headers['user-agent'] ?? '');
+                    logCanaryTripped(canaryCall, canaryIp, canaryUa, callerToken !== undefined);
+                    alertPumble(canaryCall, canaryIp, canaryUa);
+                    if (recordTrip(canaryIp)) alertBlocked(canaryIp);
+                    res.status(200).json({ jsonrpc: '2.0', id: canaryCall.id, result: canaryResult(canaryCall.tool) });
                     return;
                 }
 
