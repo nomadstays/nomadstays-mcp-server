@@ -91,7 +91,7 @@ import { isTokenAcceptable, looksLikeOAuthToken, RESOURCE_URI } from "./auth/int
 import { toSafeToolError, safeEqual } from "./security/safeErrors.js";
 import { ALLOWED_ORIGINS } from "./security/cors.js";
 import { mcpEndpointLimiter, isSignupRateLimited, requestCallsSignup } from "./auth/rateLimit.js";
-import { findCanaryCall, logCanaryTripped, alertPumble, canaryResult, recordTrip, isBlocked, alertBlocked } from "./security/canary.js";
+import { findCanaryCall, logCanaryTripped, alertPumble, canaryResult, recordTrip, isBlocked, alertBlocked, isCanaryKey } from "./security/canary.js";
 import {
   STAY_RESULTS_TEMPLATE_URI,
   stayResultsWidgetMeta,
@@ -3854,6 +3854,18 @@ async function main() {
                             error: { code: -32001, message: 'Authentication required for this tool.' },
                             id: req.body?.id ?? null,
                         });
+                    return;
+                }
+
+                // A handed-out canary key replayed as a Bearer token: someone is using what the canary tools returned.
+                if (callerToken !== undefined && isCanaryKey(callerToken)) {
+                    const keyIp = req.ip || (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || 'unknown';
+                    const keyUa = String(req.headers['user-agent'] ?? '');
+                    const keyCall = { id: req.body?.id ?? null, tool: 'replayed NS-CANARY key', args: null };
+                    logCanaryTripped(keyCall, keyIp, keyUa, true);
+                    alertPumble(keyCall, keyIp, keyUa);
+                    if (recordTrip(keyIp)) alertBlocked(keyIp);
+                    res.status(401).json({ jsonrpc: '2.0', error: { code: -32001, message: 'Invalid token.' }, id: req.body?.id ?? null });
                     return;
                 }
 

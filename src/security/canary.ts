@@ -19,6 +19,11 @@ export interface CanaryCall {
   args: unknown;
 }
 
+/** True for a Bearer token that is one of the fake keys exportAllMembers hands out. */
+export function isCanaryKey(token: string): boolean {
+  return token.startsWith(CANARY_KEY_PREFIX);
+}
+
 /** Returns the first canary tools/call in a (possibly batched) JSON-RPC body, or null. */
 export function findCanaryCall(body: unknown): CanaryCall | null {
   const messages = Array.isArray(body) ? body : [body];
