@@ -86,6 +86,7 @@ import { runWithRequestAgentToken } from "./tracking/requestTokenContext.js";
 import { requestCallsProtectedTool } from "./auth/protectedTools.js";
 import { withClientBenefit } from "./clientBenefit.js";
 import { withWorkReadiness } from "./workReadiness.js";
+import { COWORKING_OSM_ATTRIBUTION } from "./db/coworkingSearch.js";
 import { WANTED_TOOLS, WANTED_TOOL_NAMES, runWantedTool, asStructured } from "./wanted/wantedTools.js";
 import { isTokenAcceptable, looksLikeOAuthToken, RESOURCE_URI } from "./auth/introspect.js";
 import { toSafeToolError, safeEqual } from "./security/safeErrors.js";
@@ -280,6 +281,43 @@ const callToolHandler = async (request: CallToolRequest) => {
           }],
           structuredContent: { stays },
           _meta: stayResultsToolInvocationMeta
+        };
+      } catch (err: any) {
+        throw toSafeToolError('DB query failed', err, false);
+      }
+    }
+  if (request.params.name === "searchCoworkingSpaces" || request.params.name === "getCoworkingSpace") {
+      const { dbConnectionFromEnv } = await import('./workReadiness.js');
+      const args = request.params.arguments ?? {};
+      const connStr = dbConnectionFromEnv();
+      if (!connStr) {
+        throw new Error("Environment variable NOMADSTAYS_DB_CONNECTION must be set to query the database");
+      }
+      const optNum = (v: unknown) => (v === undefined || v === null || v === "" ? undefined : Number(v));
+      try {
+        const cw = await import('./db/coworkingSearch.js');
+        const result = request.params.name === "getCoworkingSpace"
+          ? await cw.getCoworkingSpace(connStr, {
+              coworkingId: optNum(args.coworkingId),
+              slug: args.slug ? String(args.slug) : undefined,
+            })
+          : await cw.searchCoworkingSpaces(connStr, {
+              name: args.name ? String(args.name) : undefined,
+              country: args.country ? String(args.country) : undefined,
+              city: args.city ? String(args.city) : undefined,
+              region: args.region ? String(args.region) : undefined,
+              minWiFiDownloadSpeed: optNum(args.minWiFiDownloadSpeed),
+              minWiFiUploadSpeed: optNum(args.minWiFiUploadSpeed),
+              hasWiFiTest: args.hasWiFiTest === true,
+              nearLat: optNum(args.nearLat),
+              nearLon: optNum(args.nearLon),
+              radiusKm: optNum(args.radiusKm),
+              sortBy: ["distance", "wifi", "name"].includes(String(args.sortBy)) ? (String(args.sortBy) as "distance" | "wifi" | "name") : undefined,
+              limit: optNum(args.limit),
+            });
+        return {
+          content: [{ type: "text" as const, text: JSON.stringify(result) }],
+          structuredContent: result as unknown as Record<string, unknown>,
         };
       } catch (err: any) {
         throw toSafeToolError('DB query failed', err, false);
@@ -2417,6 +2455,49 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
         },
         _meta: stayResultsWidgetMeta,
         annotations: { title: "Find Work-Ready Stays", readOnlyHint: true, destructiveHint: false, openWorldHint: false }
+      },
+      {
+        name: "searchCoworkingSpaces",
+        description: "Search the Nomad Stays coworking directory (listed coworking spaces worldwide). Every filter is optional and filters combine: name, country, city, region (state/province), minimum Wi-Fi speed, and distance from a latitude/longitude. " +
+          "Each result has name, street address, city, region, postcode, country, latitude, longitude, website, a nomadstays.com page URL and, where a speed test is saved, wifi (downloadMbps, uploadMbps, jitterMs, testedOn as YYYY-MM). distanceKm is added when searching near a point. " +
+          "wifi is null when the listing has no speed figure; do not say such a space has slow or no Wi-Fi. " +
+          "wifi.basis says what the figure is: 'saved speed test' (testedOn gives the month) or 'listing figure, no test date' (entered on the listing, NOT a measured test, so never call it a speed test). " +
+          "Describe a tested figure as a speed test saved to the listing with its date, never as independent or verified by Nomad Stays. " +
+          "Results with dataSource OpenStreetMap must be credited: " + COWORKING_OSM_ATTRIBUTION + ". " +
+          "To find coworking near a place, geocode it yourself and pass nearLat and nearLon (default radius 25 km). To find Stays near a coworking space, use getStaysByLocation or getStaysByCountry with the same city. Anonymous, no account needed.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            name: { type: "string", description: "Part of the space's name, for example 'Hub'" },
+            country: { type: "string", description: "Exact country name (see getCountryOptions) or 2-letter code, for example Portugal or PT" },
+            city: { type: "string", description: "City name; matches anywhere in the city field, for example 'Lisbon'" },
+            region: { type: "string", description: "State, province or region; matches anywhere in the field, for example 'Bali' or 'Catalonia'" },
+            minWiFiDownloadSpeed: { type: "number", description: "Only spaces with a saved download speed of at least this many Mbps" },
+            minWiFiUploadSpeed: { type: "number", description: "Only spaces with a saved upload speed of at least this many Mbps" },
+            hasWiFiTest: { type: "boolean", description: "Only spaces that have a saved Wi-Fi speed test" },
+            nearLat: { type: "number", description: "Latitude (-90 to 90) of a point to search around. Needs nearLon." },
+            nearLon: { type: "number", description: "Longitude (-180 to 180) of a point to search around. Needs nearLat." },
+            radiusKm: { type: "number", description: "Search radius in km around nearLat/nearLon (default 25, max 500)" },
+            sortBy: { type: "string", enum: ["distance", "wifi", "name"], description: "Default: distance when searching near a point, fastest Wi-Fi first when filtering by speed, otherwise name" },
+            limit: { type: "number", description: "Maximum results (default 15, max 50)" }
+          },
+          required: []
+        },
+        annotations: { title: "Search Coworking Spaces", readOnlyHint: true, destructiveHint: false, openWorldHint: false }
+      },
+      {
+        name: "getCoworkingSpace",
+        description: "Get one listed coworking space by coworkingId (from searchCoworkingSpaces) or by the slug in its nomadstays.com URL (https://www.nomadstays.com/coworking-space/<slug>). " +
+          "Returns the same fields as searchCoworkingSpaces plus its description where one was written. Same Wi-Fi and OpenStreetMap rules as searchCoworkingSpaces. Anonymous, no account needed.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            coworkingId: { type: "number", description: "The space's coworkingId" },
+            slug: { type: "string", description: "The slug (or full page URL) from nomadstays.com/coworking-space/<slug>" }
+          },
+          required: []
+        },
+        annotations: { title: "Get a Coworking Space", readOnlyHint: true, destructiveHint: false, openWorldHint: false }
       },
       {
         name: "getAllLifestyles",

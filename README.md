@@ -20,6 +20,8 @@ Full, current tool list: 78 tools total. See [mcp.nomadstays.com](https://mcp.no
 | `getStaysByAmenities` | Filter by amenities (WiFi, Pool, Air Conditioning…) |
 | `getStaysByWiFiSpeed` | Filter by minimum WiFi download speed (Mbps) |
 | `getStaysByWorkReadiness` | Stays at or above a minimum [Work-Readiness Score](https://www.nomadstays.com/work-readiness-score) (out of 10), by confidence, country or city |
+| `searchCoworkingSpaces` | Search listed coworking spaces by name, country, city, region, minimum Wi-Fi speed or distance from a latitude/longitude; returns address, coordinates and saved Wi-Fi speed test |
+| `getCoworkingSpace` | One coworking space by id or page slug |
 | `getStayByID` | Full details for a single stay |
 | `getStayCountsByCountry` | Number of stays per country, most first (optional continent filter) |
 | `getAllLifestyles` | List all available lifestyle categories |
