@@ -187,7 +187,7 @@ const CompatibilityHelper = {
  * shared instance further below — that path is genuinely single-connection for its whole
  * process lifetime, so the race doesn't apply there.
  */
-const SERVER_VERSION = "0.11.0";
+const SERVER_VERSION = "0.12.0";
 
 function createServer(): Server {
   const server = new Server(
