@@ -3,7 +3,7 @@
   "name": "io.github.nomadstays/mcp-server",
   "title": "Nomad Stays",
   "description": "Search remote-work accommodations worldwide; Trusted Stay Partners can manage their own listings.",
-  "version": "0.7.0",
+  "version": "0.12.0",
   "websiteUrl": "https://mcp.nomadstays.com",
   "repository": {
     "url": "https://github.com/nomadstays/nomadstays-mcp-server",
