@@ -323,6 +323,40 @@ const callToolHandler = async (request: CallToolRequest) => {
         throw toSafeToolError('DB query failed', err, false);
       }
     }
+  if (request.params.name === "getNearestStaysToCoworking") {
+      const { dbConnectionFromEnv } = await import('./workReadiness.js');
+      const args = request.params.arguments ?? {};
+      const connStr = dbConnectionFromEnv();
+      if (!connStr) {
+        throw new Error("Environment variable NOMADSTAYS_DB_CONNECTION must be set to query the database");
+      }
+      const optNum = (v: unknown) => (v === undefined || v === null || v === "" ? undefined : Number(v));
+      const optStr = (v: unknown) => (v ? String(v) : undefined);
+      let result;
+      try {
+        const nearest = await import('./db/nearestStaysToCoworking.js');
+        result = await nearest.getNearestStaysToCoworking(connStr, {
+          coworkingId: optNum(args.coworkingId),
+          slug: optStr(args.slug),
+          name: optStr(args.name),
+          country: optStr(args.country),
+          city: optStr(args.city),
+          region: optStr(args.region),
+          staysPerSpace: optNum(args.staysPerSpace),
+          maxDistanceKm: optNum(args.maxDistanceKm),
+          bookableOnly: args.bookableOnly === true,
+          limit: optNum(args.limit),
+        });
+      } catch (err: any) {
+        // Argument mistakes are the caller's to fix; everything else is a database failure.
+        if (typeof err?.message === 'string' && err.message.startsWith("Give '")) throw err;
+        throw toSafeToolError('DB query failed', err, false);
+      }
+      return {
+        content: [{ type: "text" as const, text: JSON.stringify(result) }],
+        structuredContent: result as unknown as Record<string, unknown>,
+      };
+    }
   if (request.params.name === "signupNomadStaysAccount") {
     const args = request.params.arguments ?? {};
     const required = ["firstName", "lastName", "email", "telephone", "password", "acceptGdpr"] as const;
@@ -2498,6 +2532,31 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           required: []
         },
         annotations: { title: "Get a Coworking Space", readOnlyHint: true, destructiveHint: false, openWorldHint: false }
+      },
+      {
+        name: "getNearestStaysToCoworking",
+        description: "For each coworking space, find the closest Nomad Stays (default the 2 nearest). Choose the spaces with coworkingId or slug (one space), or with name, country, city and/or region (the same filters as searchCoworkingSpaces; up to 25 spaces, default 10). " +
+          "Each result has the coworking space (coworkingId, name, city, country, coordinates, dataSource, nomadStaysUrl) and nearestStays: stayId, title, city, country, url, coordinates, distanceKm (straight-line, not walking or driving time), bookable and bookingStatus. " +
+          "Stays that can't be booked online have bookable false; offer createStayEnquiry for those, or set bookableOnly to true. Use getStayByID with a stayId for prices, rooms and availability, and checkStayAvailability before saying a Stay is bookable for dates. " +
+          "Only Stays within maxDistanceKm (default 50, max 500) are returned, so a space can have fewer than the requested number or none. Spaces without coordinates are left out. " +
+          "Results with dataSource OpenStreetMap must be credited: " + COWORKING_OSM_ATTRIBUTION + ". Anonymous, no account needed.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            coworkingId: { type: "number", description: "One coworking space by its coworkingId (from searchCoworkingSpaces)" },
+            slug: { type: "string", description: "One coworking space by the slug (or full page URL) from nomadstays.com/coworking-space/<slug>" },
+            name: { type: "string", description: "Part of the coworking space's name" },
+            country: { type: "string", description: "Exact country name (see getCountryOptions) or 2-letter code, for example Portugal or PT" },
+            city: { type: "string", description: "City name; matches anywhere in the coworking space's city field" },
+            region: { type: "string", description: "State, province or region of the coworking space" },
+            staysPerSpace: { type: "number", description: "How many nearest Stays to return per coworking space (default 2, max 5)" },
+            maxDistanceKm: { type: "number", description: "Ignore Stays farther than this many km from the space (default 50, max 500)" },
+            bookableOnly: { type: "boolean", description: "Only Stays that can be booked online right now (default false: enquiry-only Stays are included and marked)" },
+            limit: { type: "number", description: "When choosing spaces by name/country/city/region: how many spaces (default 10, max 25)" }
+          },
+          required: []
+        },
+        annotations: { title: "Nearest Stays to Coworking Spaces", readOnlyHint: true, destructiveHint: false, openWorldHint: false }
       },
       {
         name: "getAllLifestyles",
