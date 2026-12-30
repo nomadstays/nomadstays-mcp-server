@@ -4,9 +4,11 @@ An [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server that g
 
 Compatible with **Claude**, **ChatGPT**, and any MCP-aware AI agent.
 
+**To use it, connect to the hosted server at [mcp.nomadstays.com](https://mcp.nomadstays.com); there is nothing to install.** This repository is the source code of that server. It reads the Nomad Stays SQL Server database and calls the nomadstays.com API, and neither the database nor its schema is included, so a copy you run yourself needs access to both.
+
 ## Tools available
 
-Full, current tool list: 78 tools total. See [mcp.nomadstays.com](https://mcp.nomadstays.com) for the complete reference with parameters — this README lists them grouped by category; keep both in sync when tools are added or changed.
+Full, current tool list: 111 tools total. See [mcp.nomadstays.com](https://mcp.nomadstays.com) for the complete reference with parameters — this README lists them grouped by category; keep both in sync when tools are added or changed.
 
 ### Search, availability, and reference (public, no auth)
 
@@ -28,6 +30,7 @@ Full, current tool list: 78 tools total. See [mcp.nomadstays.com](https://mcp.no
 | `getAllLifestyles` | List all available lifestyle categories |
 | `getAllAmenities` | List all available amenities |
 | `checkStayAvailability` | Check if a stay is available for given dates |
+| `hasAvailabilityInWindow` | Whether a stay has any opening of a minimum length within a date window |
 | `findNearestAvailability` | Find nearest available dates when preferred dates are taken |
 | `getAvailabilityByMonth` | All available windows in a specific month |
 | `getRoomAvailability` | Per-room availability for a date range |
@@ -35,6 +38,7 @@ Full, current tool list: 78 tools total. See [mcp.nomadstays.com](https://mcp.no
 | `searchHelpCenter` | Search Nomad Stays help centre articles |
 | `getHelpCenterArticle` | Fetch a specific help article by ID |
 | `listHelpCenterCategories` | List all help centre categories |
+| `emailMeShortlist` | Email a person who asked for it a one-off shortlist of up to 5 stays |
 
 ### Account signup for AI agents
 
@@ -131,7 +135,7 @@ Key rules: boutique Stays (`Boutique1`–`Boutique6` room types) and standard St
 
 ### 1. Prerequisites
 
-- Node.js 20+
+- Node.js 26+
 - Access to a Nomad Stays SQL Server database (hosted on Coolify/Hetzner)
 
 ### 2. Install
@@ -154,6 +158,14 @@ cp .env.example .env
 ```bash
 npm run build
 ```
+
+### Tests
+
+```bash
+npm test
+```
+
+Builds the project and runs the tests in `test/`. They need no database, network or secrets.
 
 ### 5. Run (stdio mode — for Claude Desktop / local MCP clients)
 
@@ -193,11 +205,11 @@ Copy `claude_desktop_config.example.json`, update the path and connection string
 
 ## Deploy
 
-The production Nomad Stays deployment runs its MCP servers as Docker containers on **Coolify** (self-hosted on Hetzner) rather than Azure App Service. This repo doesn't include a Dockerfile of its own — containerize it with a standard Node.js build (Node 20+, `npm run build`, run `dist/index.js`) and deploy to any Docker-capable host, setting `NOMADSTAYS_DB_CONNECTION` (and `PORT`/`HTTP_PORT` for HTTP mode) as environment variables on the target platform.
+The production Nomad Stays deployment runs its MCP servers as Docker containers on **Coolify** (self-hosted on Hetzner) rather than Azure App Service. The [Dockerfile](Dockerfile) builds the image (Node 26) and starts `httpShim.js` on port 8080. Deploy it to any Docker-capable host, setting `NOMADSTAYS_DB_CONNECTION` (and `PORT`/`HTTP_PORT` for HTTP mode) as environment variables on the target platform.
 
 ## Tech stack
 
-- TypeScript + Node.js 20
+- TypeScript + Node.js 26
 - [@modelcontextprotocol/sdk](https://github.com/modelcontextprotocol/typescript-sdk)
 - Express (HTTP mode)
 - mssql (SQL Server connectivity)

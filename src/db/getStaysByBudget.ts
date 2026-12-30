@@ -1,5 +1,5 @@
 import sql from 'mssql';
-import { getPool } from './pool.js';
+import { connect } from './connect.js';
 import { OPEN_ACCOUNT_STAY_FILTER, BOOKABLE_COLUMN, BOOKABLE_FIRST_ORDER, applyBookingStatus } from './stayVisibility.js';
 import type { Stay } from "../types/stay.js";
 import { appendFileSync } from 'fs';
@@ -12,64 +12,6 @@ function logDebug(message: string) {
   } catch (e) {
     // Silently fail if logging doesn't work
   }
-}
-
-function parseConnectionString(connStr: string) {
-  // Normalize and strip surrounding quotes
-  connStr = String(connStr).trim().replace(/^"(.*)"$/, '$1').replace(/^'(.*)'$/, '$1');
-  // Parse key=value pairs into a config object suitable for mssql
-  const parts = connStr.split(';').map(p => p.trim()).filter(Boolean);
-  const map: Record<string, string> = {};
-  for (const p of parts) {
-    const idx = p.indexOf('=');
-    if (idx === -1) continue;
-    const key = p.slice(0, idx).trim().toLowerCase();
-    const val = p.slice(idx + 1).trim();
-    map[key] = val;
-  }
-
-  // Derive server and port
-  let server = '';
-  let port: number | undefined = undefined;
-  if (map['server']) {
-    server = map['server'].replace(/^tcp:/i, '');
-  } else if (parts.length > 0) {
-    const first = parts[0];
-    const mFirst = first.match(/(?:server\s*=\s*)?(?:tcp:)?([^,;]+)/i);
-    if (mFirst) server = mFirst[1];
-  }
-
-  if (server) {
-    server = String(server).replace(/^\s*["']+\s*/, '').replace(/\s*["']+\s*$/, '');
-    server = server.replace(/^server\s*=\s*/i, '').replace(/^tcp:\/\//i, '').replace(/^tcp:/i, '');
-    const m = server.match(/([^,:]+)[,:](\d+)/);
-    if (m) {
-      server = m[1];
-      port = Number(m[2]);
-    }
-    server = server.trim();
-  }
-
-  const user = map['user id'] || map['uid'] || map['username'] || map['user'];
-  const password = map['password'] || map['pwd'];
-  const database = map['database'] || map['initial catalog'];
-
-  const encrypt = (map['encrypt'] || '').toLowerCase() === 'true';
-  const trustServerCertificate = (map['trustservercertificate'] || '').toLowerCase() === 'true';
-
-  const config: any = {
-    server,
-    options: {
-      encrypt: !!encrypt,
-      trustServerCertificate: !!trustServerCertificate
-    }
-  };
-  if (port) config.port = port;
-  if (user) config.user = user;
-  if (password) config.password = password;
-  if (database) config.database = database;
-
-  return { config, parts, map };
 }
 
 function parseCheckInDate(input?: string | null): Date {
@@ -130,21 +72,7 @@ export async function getStaysByBudget(connStr: string, params: {
   const checkInStr = checkInDate.toISOString().split('T')[0];
   const checkOutStr = checkOutDate.toISOString().split('T')[0];
 
-  connStr = String(connStr).trim().replace(/^=+\s*/, '');
-  connStr = connStr.replace(/^"(.*)"$/, '$1').replace(/^'(.*)'$/, '$1');
-  connStr = connStr.replace(/;(\d+);/, ',$1;');
-
-  let pool: any;
-  try {
-    pool = await getPool(connStr);
-  } catch (err) {
-    const parsed = parseConnectionString(connStr);
-    const cfg = parsed.config;
-    if (!cfg.server) {
-      throw new Error(`Failed to connect: ${JSON.stringify(parsed.parts)}`);
-    }
-    pool = await getPool(cfg as any);
-  }
+  const pool = await connect(connStr);
 
   try {
     // First, get FX rates for currency conversion from FXCurrency table

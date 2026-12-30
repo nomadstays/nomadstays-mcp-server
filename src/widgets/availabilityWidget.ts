@@ -57,7 +57,7 @@ export const availabilityWidgetHtml = `<!doctype html>
       (a.available ? "Available" : "Not available") + '</div>' +
       '<div class="row"><span>Check-in</span><span>' + escapeHtml(a.checkIn) + '</span></div>' +
       '<div class="row"><span>Check-out</span><span>' + escapeHtml(a.checkOut) + '</span></div>' +
-      '<div class="row"><span>Room types available</span><span>' + escapeHtml(a.availableRooms) + ' / ' + escapeHtml(a.totalRooms) + '</span></div>';
+      '<div class="row"><span>Rooms available</span><span>' + escapeHtml(a.availableRooms) + ' / ' + escapeHtml(a.totalRooms) + '</span></div>';
   }
 
   function init() {
